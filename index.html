@@ -536,7 +536,36 @@
         changeCheckIntervalMs: 3000, // 메인 측 변경 타임스탬프 감지 주기(3초)
         remoteFallbackIntervalMs: 60000 // 원격 URL 설정 시 주기적 확인 간격(60초)
       };
+      async function pushPinToServer(newPin) {
+  const cleanPin = String(newPin || '').trim();
+  if (!cleanPin || typeof SYNC_CONFIG === 'undefined' || !SYNC_CONFIG.url) return false;
 
+  const res = await fetch(SYNC_CONFIG.url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify({
+      action: 'upsert',
+      entity: 'pin',
+      item: { id: 'current_pin', value: cleanPin }
+    })
+  });
+  const data = await res.json();
+  return !!(data && data.status === 'success');
+}
+
+async function pullPinFromServer() {
+  if (typeof SYNC_CONFIG === 'undefined' || !SYNC_CONFIG.url) return null;
+
+  const sep = SYNC_CONFIG.url.includes('?') ? '&' : '?';
+  const res = await fetch(`${SYNC_CONFIG.url}${sep}target=pin&t=${Date.now()}`, { cache: 'no-store' });
+  const data = await res.json();
+  const serverPin = data && data.pin ? String(data.pin.current_pin || '').trim() : '';
+  if (serverPin) {
+    localStorage.setItem(STORAGE_KEYS.pin, serverPin);
+    return serverPin;
+  }
+  return null;
+} 
       function createPlaceholderSvg(label, bgColor) {
         const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="800" height="450" viewBox="0 0 800 450">
           <rect width="800" height="450" fill="${bgColor}"/>
@@ -946,17 +975,18 @@
         setTimeout(() => document.getElementById('pin-auth-input')?.focus(), 50);
       }
 
-      function verifyPin() {
-        const inputVal = document.getElementById('pin-auth-input').value.trim();
-        const storedPin = localStorage.getItem(STORAGE_KEYS.pin) || '1234';
-        if (inputVal === storedPin) {
-          isLibrarianMode = true;
-          closePinModal();
-          syncLibrarianUI();
-        } else {
-          alert('PIN 번호가 일치하지 않습니다.');
-        }
-      }
+     async function verifyPin() {
+  const inputVal = document.getElementById('pin-auth-input').value.trim();
+  await pullPinFromServer();
+  const storedPin = localStorage.getItem(STORAGE_KEYS.pin) || '1234';
+  if (inputVal === storedPin) {
+    isLibrarianMode = true;
+    closePinModal();
+    syncLibrarianUI();
+  } else {
+    alert('PIN 번호가 일치하지 않습니다.');
+  }
+}
 
       function openChangePinModal() {
         document.getElementById('pin-auth-section').classList.add('hidden');
@@ -965,7 +995,7 @@
         document.getElementById('pin-modal').classList.remove('hidden');
       }
 
-      function saveNewPin() {
+      async function saveNewPin() {
         const newPin = document.getElementById('pin-new-input').value.trim();
         if (newPin.length < 4) {
           alert('PIN 번호는 4자리 이상으로 입력해 주세요.');
@@ -973,8 +1003,13 @@
         }
         localStorage.setItem(STORAGE_KEYS.pin, newPin);
         touchLastUpdated(false);
+        const ok = await pushPinToServer(newPin);
         closePinModal();
-        alert('사서 PIN 번호가 변경되었습니다.');
+        if (ok) {
+        alert('사서 PIN 번호가 변경되고 서버에도 반영되었습니다.');
+        } else {
+         alert('로컬에는 저장되었으나 서버(Google Sheets) 반영에 실패했습니다.');
+        }
       }
 
       function closePinModal(event) {
