@@ -538,7 +538,7 @@
     }
 
     async function loadData() {
-      if (!API_URL || API_URL.includes('https://script.google.com/macros/s/AKfycbxTm1LCu2L-jz73sES-0TzXsilXNMcVcs0sgDVBmk9M-WYOp0-3IzHt_H9vgBjb6WaimA/exec') {
+      if (!API_URL || API_URL.includes(' ') {
         $('statusBar').textContent = 'API 주소 설정 대기 중';
         showMsg('index.html 상단의 API_URL에 Apps Script 웹 앱 URL을 입력해 주세요.', true);
         return;
