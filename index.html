@@ -1,0 +1,1765 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>기똥찬플랫폼도서관 — SNS 포털 & 스마트 도서 검색·관리</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;800&display=swap');
+    body {
+      font-family: 'Noto Sans KR', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #f4f6f2;
+      color: #1f2937;
+    }
+    .brand-green { background-color: #1b5e37; }
+    .brand-green-dark { background-color: #134427; }
+    .brand-green-text { color: #1b5e37; }
+    .brand-amber { background-color: #d97706; }
+    .tab-btn.active {
+      background-color: #1b5e37;
+      color: #ffffff;
+      box-shadow: 0 2px 8px rgba(27, 94, 55, 0.22);
+    }
+    .space-card {
+      transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+    }
+    .space-card:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 10px 24px rgba(27, 94, 55, 0.12);
+      border-color: #1b5e37;
+    }
+    .modal-backdrop {
+      background-color: rgba(15, 23, 42, 0.58);
+      backdrop-filter: blur(2px);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+  <!-- 상단 공지 바 -->
+  <div class="brand-green-dark text-emerald-50 text-xs py-2 px-4 text-center">
+    기똥찬플랫폼도서관 — 책과 사람이 더 좋은 세상을 만듭니다 (faithfulness.or.kr | 미쁨교회 1층 · 달성군 논공읍)
+  </div>
+
+  <!-- 메인 헤더 -->
+  <header class="bg-white border-b border-emerald-100 sticky top-0 z-30 shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 py-3.5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-12 h-12 rounded-2xl bg-emerald-50 border border-emerald-200 flex items-center justify-center text-2xl shrink-0">
+          📚
+        </div>
+        <div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <h1 class="text-xl sm:text-2xl font-extrabold text-emerald-950 tracking-tight">기똥찬플랫폼도서관</h1>
+            <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800">2027 주민 개방 포털</span>
+          </div>
+          <p class="text-xs sm:text-sm text-slate-600 mt-0.5">
+            정보를 나누고 지식을 실천하는 도서관 · 느린학습자와 함께 성장하는 정보공유 플랫폼
+          </p>
+        </div>
+      </div>
+
+      <!-- 통계 카드 & 사서 모드 버튼 -->
+      <div class="flex flex-wrap items-center gap-2 sm:gap-3">
+        <button type="button" onclick="quickFilterByStatus('all')" class="px-3 py-2 rounded-xl bg-slate-50 hover:bg-emerald-50 border border-slate-200 text-left transition cursor-pointer">
+          <div class="text-[11px] text-slate-500 font-medium">총 장서</div>
+          <div id="stat-total" class="text-sm sm:text-base font-extrabold text-slate-900">0권</div>
+        </button>
+        <button type="button" onclick="quickFilterByStatus('available')" class="px-3 py-2 rounded-xl bg-emerald-50/80 hover:bg-emerald-100 border border-emerald-200 text-left transition cursor-pointer">
+          <div class="text-[11px] text-emerald-700 font-medium">대여 가능</div>
+          <div id="stat-available" class="text-sm sm:text-base font-extrabold text-emerald-800">0권</div>
+        </button>
+        <button type="button" onclick="quickFilterByStatus('borrowed')" class="px-3 py-2 rounded-xl bg-amber-50/80 hover:bg-amber-100 border border-amber-200 text-left transition cursor-pointer">
+          <div class="text-[11px] text-amber-700 font-medium">대여 중</div>
+          <div id="stat-borrowed" class="text-sm sm:text-base font-extrabold text-amber-800">0권</div>
+        </button>
+
+        <button
+          type="button"
+          id="librarian-mode-btn"
+          onclick="toggleLibrarianMode()"
+          class="px-4 py-2.5 rounded-xl font-bold text-xs sm:text-sm bg-slate-800 hover:bg-slate-900 text-white shadow-sm flex items-center gap-1.5 transition cursor-pointer"
+        >
+          <span id="librarian-mode-icon">🔐</span>
+          <span id="librarian-mode-label">사서 모드 OFF</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- 메인 네비게이션 탭 -->
+    <nav class="max-w-7xl mx-auto px-4 pb-3 flex items-center gap-2 overflow-x-auto">
+      <button type="button" data-tab="sns" onclick="switchTab('sns')" class="tab-btn active px-4 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap transition cursor-pointer">
+        🏠 홈 / SNS 소식
+      </button>
+      <button type="button" data-tab="search" onclick="switchTab('search')" class="tab-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-bold text-slate-700 hover:bg-emerald-50 whitespace-nowrap transition cursor-pointer">
+        🔍 스마트 도서 검색
+      </button>
+      <button type="button" data-tab="spaces" onclick="switchTab('spaces')" class="tab-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-bold text-slate-700 hover:bg-emerald-50 whitespace-nowrap transition cursor-pointer">
+        🏛️ 도서관·미쁨교회 1층 안내
+      </button>
+      <button type="button" data-tab="recruit" onclick="switchTab('recruit')" class="tab-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-bold text-slate-700 hover:bg-emerald-50 whitespace-nowrap transition cursor-pointer">
+        🤝 운영위원 & 정기모임 회원 모집
+      </button>
+    </nav>
+  </header>
+
+  <!-- 사서 모드 관리 바 -->
+  <section id="librarian-panel" class="hidden bg-emerald-950 text-white border-b border-emerald-800">
+    <div class="max-w-7xl mx-auto px-4 py-3.5 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5">
+        <span class="px-2.5 py-1 rounded-lg bg-amber-400 text-slate-950 font-extrabold text-xs">사서 모드 ON</span>
+        <span class="text-xs sm:text-sm text-emerald-100">
+          도서 등록·수정·대여처리, 엑셀/CSV 가져오기·내보내기, 공간 사진 교체, 전체 백업·복원이 활성화되었습니다.
+        </span>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <button type="button" onclick="openBookModal()" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-xs font-bold transition cursor-pointer">
+          ➕ 새 도서 등록
+        </button>
+        <button type="button" onclick="openExcelModal()" class="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-extrabold transition cursor-pointer">
+          📊 엑셀/CSV 가져오기
+        </button>
+        <button type="button" onclick="exportBooksToExcel()" class="px-3 py-1.5 rounded-lg bg-emerald-800 hover:bg-emerald-700 border border-emerald-600 text-xs font-bold transition cursor-pointer">
+          📥 엑셀 다운로드
+        </button>
+        <button type="button" onclick="exportAllBackup()" class="px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-xs font-bold transition cursor-pointer">
+          💾 전체 백업(JSON)
+        </button>
+        <label class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-xs font-bold transition cursor-pointer">
+          📂 백업 복원
+          <input type="file" id="restore-file-input" accept=".json,application/json" onchange="importAllBackup(event)" class="hidden" />
+        </label>
+        <button type="button" onclick="openChangePinModal()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs font-bold transition cursor-pointer">
+          🔑 PIN 변경
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 본문 컨테이너 -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 py-6">
+    <!-- TAB 1: 홈 / SNS 소식 -->
+    <div id="tab-sns" class="tab-content space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div class="lg:col-span-2 space-y-5">
+          <!-- 새 소식 작성 박스 -->
+          <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
+            <div class="flex items-center justify-between mb-3">
+              <h2 class="text-base sm:text-lg font-extrabold text-slate-900">📣 도서관 소식 & 독서 이야기 남기기</h2>
+              <span id="sync-status-badge" class="text-xs text-slate-400">변경 감지 자동 동기화 대기</span>
+            </div>
+            <form id="sns-post-form" onsubmit="addSnsPost(event)" class="space-y-3">
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <input type="text" id="sns-author" placeholder="작성자 이름 (예: 주호찬 사서)" class="px-3.5 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-emerald-600" />
+                <select id="sns-category" class="px-3.5 py-2 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:border-emerald-600">
+                  <option value="도서관 소식">도서관 소식</option>
+                  <option value="추천 도서">추천 도서</option>
+                  <option value="느린학습자 나눔">느린학습자 나눔</option>
+                  <option value="모임·행사">모임·행사</option>
+                </select>
+                <input type="text" id="sns-book-tag" placeholder="관련 도서명 (선택)" class="px-3.5 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-emerald-600" />
+              </div>
+              <textarea id="sns-content" rows="3" required placeholder="오늘 읽은 책 이야기, 2027년 정기모임 기대평, 도서관에 바라는 점을 자유롭게 남겨주세요." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-emerald-600"></textarea>
+              <div class="flex justify-end">
+                <button type="submit" class="px-5 py-2 rounded-xl brand-green hover:opacity-95 text-white text-sm font-bold shadow-sm transition cursor-pointer">
+                  소식 올리기
+                </button>
+              </div>
+            </form>
+          </div>
+
+          <!-- SNS 피드 목록 -->
+          <div id="sns-feed-list" class="space-y-4"></div>
+        </div>
+
+        <!-- 우측 사이드바 -->
+        <aside class="space-y-5">
+          <div class="bg-white rounded-2xl p-5 border border-emerald-200 shadow-sm">
+            <div class="text-xs font-extrabold text-emerald-700 uppercase tracking-wider mb-1">2027 상시모집</div>
+            <h3 class="text-lg font-extrabold text-slate-900 mb-2">운영위원 & 정기모임 회원</h3>
+            <p class="text-xs sm:text-sm text-slate-600 leading-relaxed mb-4">
+              책과 사람, 지역을 위한 마음이 있는 누구나 함께할 수 있습니다. 그림책 읽기 모임, 인문학 나눔, 느린학습자 지원 활동에 참여해 보세요.
+            </p>
+            <ul class="text-xs text-slate-700 space-y-1.5 mb-4 bg-emerald-50/70 p-3.5 rounded-xl">
+              <li><strong>• 장소:</strong> 기똥찬플랫폼도서관 (미쁨교회 1층)</li>
+              <li><strong>• 문의:</strong> 주호찬 사서 (010-3829-4332)</li>
+              <li><strong>• 이메일:</strong> juhochan@naver.com</li>
+            </ul>
+            <button type="button" onclick="switchTab('recruit')" class="w-full py-2.5 rounded-xl brand-amber hover:opacity-95 text-white text-sm font-bold transition cursor-pointer">
+              참여 신청서 작성하기 →
+            </button>
+          </div>
+
+          <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
+            <h3 class="text-sm font-extrabold text-slate-900 mb-3">📌 바로 가기</h3>
+            <div class="space-y-2">
+              <button type="button" onclick="switchTab('search')" class="w-full text-left px-3.5 py-2.5 rounded-xl bg-slate-50 hover:bg-emerald-50 text-xs sm:text-sm font-bold text-slate-700 hover:text-emerald-900 transition cursor-pointer">
+                🔍 전체 장서 검색 및 대여 현황 보기
+              </button>
+              <button type="button" onclick="switchTab('spaces')" class="w-full text-left px-3.5 py-2.5 rounded-xl bg-slate-50 hover:bg-emerald-50 text-xs sm:text-sm font-bold text-slate-700 hover:text-emerald-900 transition cursor-pointer">
+                🏛️ 공간 1 · 공간 2 · 공간 3 사진 보기
+              </button>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </div>
+
+    <!-- TAB 2: 스마트 도서 검색 -->
+    <div id="tab-search" class="tab-content hidden space-y-5">
+      <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm space-y-4">
+        <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-2">
+          <div>
+            <h2 class="text-lg font-extrabold text-slate-900">🔍 스마트 도서 검색</h2>
+            <p class="text-xs text-slate-500">띄어쓰기 없이 입력하거나 여러 단어를 조합해도 검색됩니다. (예: <code>어린왕자</code>, <code>그림책 사랑</code>, <code>KDC 800</code>)</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <button type="button" id="view-card-btn" onclick="setBookViewMode('card')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-900 text-white cursor-pointer">카드형</button>
+            <button type="button" id="view-table-btn" onclick="setBookViewMode('table')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-700 cursor-pointer">목록형</button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-3">
+          <div class="md:col-span-6 relative">
+            <input
+              type="text"
+              id="book-search-input"
+              oninput="renderBooks()"
+              placeholder="도서명, 저자, 출판사, 청구기호, 키워드 검색..."
+              class="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:border-emerald-600"
+            />
+            <button type="button" onclick="clearSearchInput()" class="absolute right-3 top-2.5 text-xs text-slate-400 hover:text-slate-600 cursor-pointer">초기화</button>
+          </div>
+
+          <div class="md:col-span-2">
+            <select id="book-location-filter" onchange="renderBooks()" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm bg-white">
+              <option value="all">전체 공간/서가</option>
+              <option value="공간1">공간1 (열람·커뮤니티)</option>
+              <option value="공간2">공간2 (정보검색·학습)</option>
+              <option value="공간3">공간3 (추천도서 전시)</option>
+            </select>
+          </div>
+
+          <div class="md:col-span-2">
+            <select id="book-status-filter" onchange="renderBooks()" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm bg-white">
+              <option value="all">전체 상태</option>
+              <option value="available">대여 가능</option>
+              <option value="borrowed">대여 중</option>
+            </select>
+          </div>
+
+          <div class="md:col-span-2">
+            <select id="book-sort-select" onchange="renderBooks()" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm bg-white">
+              <option value="title">도서명순</option>
+              <option value="author">저자명순</option>
+              <option value="newest">최근 등록순</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- 빠른 검색 칩 -->
+        <div class="flex flex-wrap items-center gap-2 pt-1">
+          <span class="text-xs font-bold text-slate-500">추천 검색어:</span>
+          <button type="button" onclick="applyQuickKeyword('그림책')" class="px-2.5 py-1 rounded-full bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-xs font-semibold cursor-pointer">#그림책</button>
+          <button type="button" onclick="applyQuickKeyword('느린학습자')" class="px-2.5 py-1 rounded-full bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-xs font-semibold cursor-pointer">#느린학습자</button>
+          <button type="button" onclick="applyQuickKeyword('인문')" class="px-2.5 py-1 rounded-full bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-xs font-semibold cursor-pointer">#인문</button>
+          <button type="button" onclick="applyQuickKeyword('가족')" class="px-2.5 py-1 rounded-full bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-xs font-semibold cursor-pointer">#가족</button>
+        </div>
+      </div>
+
+      <div id="book-result-count" class="text-xs sm:text-sm font-bold text-slate-600 px-1"></div>
+      <div id="book-list-container"></div>
+    </div>
+
+    <!-- TAB 3: 도서관·미쁨교회 1층 안내 -->
+    <div id="tab-spaces" class="tab-content hidden space-y-6">
+      <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+        <div>
+          <h2 class="text-lg sm:text-xl font-extrabold text-slate-900">기똥찬플랫폼도서관 공간 둘러보기</h2>
+          <p class="text-xs sm:text-sm text-slate-600 mt-1">
+            <strong>공간 1, 공간 2, 공간 3</strong> 카드를 클릭하시면 사진과 상세 안내를 크게 보실 수 있습니다. 사서 모드에서는 각 공간 사진도 직접 교체할 수 있습니다.
+          </p>
+        </div>
+        <div class="text-xs bg-emerald-50 text-emerald-900 px-4 py-2.5 rounded-xl border border-emerald-200 font-semibold">
+          📍 위치: 대구광역시 달성군 논공읍 사촌길7 미쁨교회 1층
+        </div>
+      </div>
+
+      <!-- 공간 1, 2, 3 카드 그리드 -->
+      <div id="spaces-grid" class="grid grid-cols-1 md:grid-cols-3 gap-6"></div>
+
+      <!-- 공간 이용 안내 요약 -->
+      <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm grid grid-cols-1 md:grid-cols-3 gap-4 text-xs sm:text-sm">
+        <div class="p-4 rounded-xl bg-slate-50">
+          <div class="font-extrabold text-emerald-900 mb-1">📖 열람 및 대여 원칙</div>
+          <p class="text-slate-600 leading-relaxed">1층 공간에서 자유롭게 열람하실 수 있으며, 도서 대출·반납은 사서 또는 안내 데스크를 통해 진행됩니다.</p>
+        </div>
+        <div class="p-4 rounded-xl bg-slate-50">
+          <div class="font-extrabold text-emerald-900 mb-1">🌱 느린학습자 친화 환경</div>
+          <p class="text-slate-600 leading-relaxed">쉬운 글·그림책 큐레이션과 디지털 정보검색 지원을 통해 누구나 부담 없이 머무는 배움터를 지향합니다.</p>
+        </div>
+        <div class="p-4 rounded-xl bg-slate-50">
+          <div class="font-extrabold text-emerald-900 mb-1">🤝 주민 공동체 공간</div>
+          <p class="text-slate-600 leading-relaxed">정기모임, 독서동아리, 학부모·어르신 프로그램이 열리는 따뜻한 지역 사랑방입니다.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 4: 운영위원 & 정기모임 회원 모집 -->
+    <div id="tab-recruit" class="tab-content hidden space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm space-y-4">
+          <span class="inline-block px-3 py-1 rounded-full bg-amber-100 text-amber-900 text-xs font-extrabold">2027년도 상시모집</span>
+          <h2 class="text-xl font-extrabold text-slate-900">운영위원 & 정기모임 회원 신청</h2>
+          <p class="text-sm text-slate-600 leading-relaxed">
+            기똥찬플랫폼도서관은 책을 매개로 이웃과 연결되고, 느린학습자와 지역 주민이 함께 성장하는 열린 공간입니다.
+          </p>
+
+          <form id="recruit-form" onsubmit="submitRecruitApplication(event)" class="space-y-3.5 pt-2">
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">성함 *</label>
+              <input type="text" id="recruit-name" required placeholder="홍길동" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm" />
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">연락처 *</label>
+                <input type="text" id="recruit-phone" required placeholder="010-0000-0000" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">신청 분야 *</label>
+                <select id="recruit-role" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm bg-white">
+                  <option value="운영위원">운영위원</option>
+                  <option value="정기모임 회원">정기모임 회원</option>
+                  <option value="둘 다 신청">운영위원 + 정기모임 회원</option>
+                </select>
+              </div>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">관심 활동 및 남기고 싶은 말</label>
+              <textarea id="recruit-message" rows="3" placeholder="그림책 읽어주기, 독서모임, 디지털/느린학습자 지원, 공간 가꾸기 등 자유롭게 적어주세요." class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm"></textarea>
+            </div>
+            <button type="submit" class="w-full py-2.5 rounded-xl brand-green hover:opacity-95 text-white text-sm font-bold transition cursor-pointer">
+              신청서 제출하기
+            </button>
+          </form>
+        </div>
+
+        <div class="space-y-5">
+          <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm space-y-3">
+            <h3 class="text-base font-extrabold text-slate-900">📞 모집 안내 및 문의</h3>
+            <div class="text-sm text-slate-700 space-y-2">
+              <p><strong>• 모집시기:</strong> 2027년도 상시모집</p>
+              <p><strong>• 자격:</strong> 그냥 하고 싶은 분들! (책과 사람, 지역을 위한 마음이 있는 누구나)</p>
+              <p><strong>• 모임장소:</strong> 기똥찬플랫폼도서관 (미쁨교회 1층)</p>
+              <p><strong>• 담당자:</strong> 주호찬 사서 (010-3829-4332 / juhochan@naver.com)</p>
+            </div>
+          </div>
+
+          <!-- 사서 모드 전용 신청자 목록 -->
+          <div id="recruit-admin-box" class="hidden bg-white rounded-2xl p-6 border border-amber-300 shadow-sm space-y-3">
+            <div class="flex items-center justify-between">
+              <h3 class="text-base font-extrabold text-amber-900">📋 접수된 신청 내역 (사서 전용)</h3>
+              <span id="recruit-count-badge" class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800">0건</span>
+            </div>
+            <div id="recruit-list" class="space-y-2.5 max-h-80 overflow-y-auto"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- 푸터 -->
+  <footer class="bg-white border-t border-slate-200 mt-10">
+    <div class="max-w-7xl mx-auto px-4 py-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-xs text-slate-500">
+      <div>
+        <strong class="text-slate-700">기똥찬플랫폼도서관</strong> · 대구광역시 달성군 논공읍 사촌길7 (미쁨교회 1층) · 문의: juhochan@naver.com
+      </div>
+      <div id="last-updated-text">최종 수정: 기록 없음</div>
+    </div>
+  </footer>
+
+  <!-- 공간 상세 & 이미지 모달 -->
+  <div id="space-modal" class="hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4" onclick="closeSpaceModal(event)">
+    <div class="bg-white rounded-2xl max-w-2xl w-full overflow-hidden shadow-2xl border border-slate-200" onclick="event.stopPropagation()">
+      <div class="flex items-center justify-between px-5 py-4 border-b border-slate-100">
+        <div>
+          <span id="space-modal-badge" class="text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800">공간</span>
+          <h3 id="space-modal-title" class="text-lg font-extrabold text-slate-900 mt-1">공간 제목</h3>
+        </div>
+        <button type="button" onclick="closeSpaceModal()" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold cursor-pointer">✕</button>
+      </div>
+
+      <div class="p-5 space-y-4">
+        <div class="rounded-xl overflow-hidden bg-slate-100 border border-slate-200 aspect-video flex items-center justify-center">
+          <img id="space-modal-img" src="" alt="공간 사진" class="w-full h-full object-cover" />
+        </div>
+        <p id="space-modal-desc" class="text-sm text-slate-700 leading-relaxed"></p>
+        <div id="space-modal-features" class="flex flex-wrap gap-2"></div>
+
+        <!-- 사서 모드에서 공간 사진 직접 교체 -->
+        <div id="space-upload-box" class="hidden pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
+          <span class="text-xs text-slate-500">고용량 사진도 비율을 유지하며 자동 리사이즈·압축 저장됩니다.</span>
+          <label class="px-3.5 py-2 rounded-xl brand-green hover:opacity-95 text-white text-xs font-bold cursor-pointer">
+            📷 내 기기에서 사진 변경
+            <input type="file" id="space-photo-input" accept="image/*" onchange="handleSpacePhotoUpload(event)" class="hidden" />
+          </label>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 도서 등록/수정 모달 -->
+  <div id="book-modal" class="hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4" onclick="closeBookModal(event)">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-slate-200" onclick="event.stopPropagation()">
+      <div class="flex items-center justify-between mb-4">
+        <h3 id="book-modal-title" class="text-lg font-extrabold text-slate-900">도서 등록</h3>
+        <button type="button" onclick="closeBookModal()" class="w-8 h-8 rounded-full bg-slate-100 text-slate-700 font-bold cursor-pointer">✕</button>
+      </div>
+      <form id="book-form" onsubmit="saveBook(event)" class="space-y-3">
+        <input type="hidden" id="book-edit-id" />
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">도서명 *</label>
+          <input type="text" id="book-title" required class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm" />
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">저자 *</label>
+            <input type="text" id="book-author" required class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">출판사</label>
+            <input type="text" id="book-publisher" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm" />
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">청구기호 / 분류</label>
+            <input type="text" id="book-callno" placeholder="예: 813.7" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">위치 공간</label>
+            <select id="book-location" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm bg-white">
+              <option value="공간1">공간1 (열람·커뮤니티)</option>
+              <option value="공간2">공간2 (정보검색·학습)</option>
+              <option value="공간3">공간3 (추천도서 전시)</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">키워드 / 메모</label>
+          <input type="text" id="book-tags" placeholder="예: 그림책, 느린학습자, 가족" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm" />
+        </div>
+        <div class="flex justify-end gap-2 pt-3">
+          <button type="button" onclick="closeBookModal()" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold cursor-pointer">취소</button>
+          <button type="submit" class="px-5 py-2 rounded-xl brand-green text-white text-xs font-bold cursor-pointer">저장하기</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 엑셀/CSV 자료받기 모달 -->
+  <div id="excel-modal" class="hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4" onclick="closeExcelModal(event)">
+    <div class="bg-white rounded-2xl max-w-2xl w-full max-h-[90vh] flex flex-col shadow-2xl border border-slate-200 overflow-hidden" onclick="event.stopPropagation()">
+      <div class="flex items-center justify-between px-6 py-4 border-b border-slate-200">
+        <h3 class="text-lg font-extrabold text-slate-900">📊 엑셀(.xlsx/.xls) / CSV 도서 자료받기</h3>
+        <button type="button" onclick="closeExcelModal()" class="w-8 h-8 rounded-full bg-slate-100 text-slate-700 font-bold cursor-pointer">✕</button>
+      </div>
+
+      <div class="p-6 overflow-y-auto space-y-4 flex-1">
+        <div class="flex flex-wrap items-center justify-between gap-2 bg-emerald-50 p-3.5 rounded-xl border border-emerald-200">
+          <div class="text-xs text-emerald-900">
+            <strong>열 순서 안내:</strong> 도서명, 저자, 출판사, 청구기호, 위치(공간1/공간2/공간3), 키워드 순으로 인식합니다.
+          </div>
+          <button type="button" onclick="fillSampleExcelText()" class="px-3 py-1.5 rounded-lg bg-white hover:bg-emerald-100 text-emerald-900 border border-emerald-300 text-xs font-bold cursor-pointer">
+            샘플 채우기
+          </button>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1.5">1) 엑셀 또는 CSV 파일 선택</label>
+          <input type="file" id="excel-file-input" accept=".xlsx,.xls,.csv" onchange="handleExcelFileSelect(event)" class="block w-full text-xs text-slate-600 file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-emerald-900 file:text-white hover:file:bg-emerald-800 cursor-pointer" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1.5">2) 또는 엑셀/CSV 내용 직접 붙여넣기</label>
+          <textarea id="excel-paste-area" rows="6" placeholder="도서명	저자	출판사	청구기호	위치	키워드" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs font-mono"></textarea>
+        </div>
+      </div>
+
+      <div class="px-6 py-4 border-t border-slate-200 bg-slate-50 flex items-center justify-end gap-2">
+        <button type="button" onclick="closeExcelModal()" class="px-4 py-2 rounded-xl bg-white border border-slate-300 text-slate-700 text-xs font-bold cursor-pointer">닫기</button>
+        <button type="button" onclick="importExcelFromTextarea()" class="px-5 py-2 rounded-xl brand-green text-white text-xs font-bold cursor-pointer">목록에 반영하기</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- PIN 인증 & 변경 모달 -->
+  <div id="pin-modal" class="hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4" onclick="closePinModal(event)">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl border border-slate-200 space-y-4" onclick="event.stopPropagation()">
+      <div id="pin-auth-section" class="space-y-3">
+        <h3 class="text-lg font-extrabold text-slate-900">🔐 사서 모드 PIN 인증</h3>
+        <p class="text-xs text-slate-500">초기 PIN 번호는 <code>1234</code>입니다. 사서 모드 진입 후 변경할 수 있습니다.</p>
+        <input type="password" id="pin-auth-input" maxlength="10" placeholder="PIN 번호 입력" onkeydown="if(event.key==='Enter') verifyPin()" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm text-center tracking-widest font-bold" />
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closePinModal()" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold cursor-pointer">취소</button>
+          <button type="button" onclick="verifyPin()" class="px-5 py-2 rounded-xl brand-green text-white text-xs font-bold cursor-pointer">확인</button>
+        </div>
+      </div>
+
+      <div id="pin-change-section" class="hidden space-y-3">
+        <h3 class="text-lg font-extrabold text-slate-900">🔑 사서 PIN 번호 변경</h3>
+        <input type="password" id="pin-new-input" maxlength="10" placeholder="새 PIN 번호 (4자리 이상 권장)" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm text-center tracking-widest font-bold" />
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closePinModal()" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold cursor-pointer">취소</button>
+          <button type="button" onclick="saveNewPin()" class="px-5 py-2 rounded-xl brand-green text-white text-xs font-bold cursor-pointer">변경 저장</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const STORAGE_KEYS = {
+        books: 'kdc_lib_books_v2',
+        sns: 'kdc_lib_sns_v2',
+        spaces: 'kdc_lib_spaces_v2',
+        recruits: 'kdc_lib_recruits_v2',
+        pin: 'kdc_lib_pin_v2',
+        lastUpdated: 'kdc_lib_last_updated_v2',
+        lastUpdatedTs: 'kdc_lib_last_updated_ts_v2',
+        syncSnapshot: 'kdc_lib_sync_snapshot_v2'
+      };
+
+      const SYNC_CONFIG = {
+        url: 'https://script.google.com/macros/s/AKfycbxgNwOZtESF5MeZKzhr5PIdTMNraoXhhoOgAQtJrE7T0-wCQvi-DUME5xCZEjOn7Ob_PA/exec', 
+        changeCheckIntervalMs: 3000, // 메인 측 변경 타임스탬프 감지 주기(3초)
+        remoteFallbackIntervalMs: 60000 // 원격 URL 설정 시 주기적 확인 간격(60초)
+      };
+
+      function createPlaceholderSvg(label, bgColor) {
+        const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="800" height="450" viewBox="0 0 800 450">
+          <rect width="800" height="450" fill="${bgColor}"/>
+          <rect x="28" y="28" width="744" height="394" rx="20" fill="none" stroke="#ffffff" stroke-opacity="0.55" stroke-width="3"/>
+          <text x="400" y="205" text-anchor="middle" fill="#ffffff" font-family="sans-serif" font-size="34" font-weight="bold">${label}</text>
+          <text x="400" y="250" text-anchor="middle" fill="#ecfdf5" font-family="sans-serif" font-size="18">기똥찬플랫폼도서관 (미쁨교회 1층)</text>
+        </svg>`;
+        return 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(svg);
+      }
+
+      const DEFAULT_SPACES = {
+        공간1: {
+          id: '공간1',
+          badge: '1. 기똥찬플랫폼도서관',
+          name: '열람 및 커뮤니티 공간',
+          summary: '자유롭게 책을 읽고 이야기를 나누는 핵심 공간 (다인용 원목 테이블, 유아용 좌석, 도서 서가 완비)',
+          desc: '미쁨교회 1층에 자리한 기똥찬플랫폼도서관의 중심 열람·나눔 공간입니다. 가족 단위 방문객과 지역 주민이 함께 책을 읽고 대화하며 정기모임과 독서동아리를 이어갈 수 있도록 구성했습니다.',
+          features: ['다인용 원목 테이블', '유아·어린이 좌석', '주제별 도서 서가', '정기모임 및 나눔 공간'],
+          image: createPlaceholderSvg('1. 기똥찬플랫폼도서관 (열람·커뮤니티)', '#1b5e37')
+        },
+        공간2: {
+          id: '공간2',
+          badge: '2. 정보검색 및 학습 공간',
+          name: '디지털 검색 및 집중 학습',
+          summary: '스마트 도서 검색과 학습을 위한 편안한 독서석 및 정보공유 공간',
+          desc: '도서 자료 검색과 디지털 리터러시, 느린학습자 맞춤형 학습 지원을 위해 마련된 공간입니다. 차분한 분위기에서 개인 공부나 자료 조사를 진행할 수 있습니다.',
+          features: ['도서 검색 및 자료 확인', '집중 학습 테이블', '느린학습자 정보공유 지원', '소규모 스터디 가능'],
+          image: createPlaceholderSvg('2. 정보검색 및 학습 공간', '#2563eb')
+        },
+        공간3: {
+          id: '공간3',
+          badge: '3. 추천도서 전시 공간',
+          name: '북큐레이션 & 전시 테이블',
+          summary: '사서가 엄선한 주제별 추천 도서와 그림책·전시 도서를 만나는 공간',
+          desc: '계절과 주제, 느린학습자와 주민의 눈높이에 맞춰 큐레이션한 추천 도서를 가까이에서 살펴볼 수 있는 전시 공간입니다. 표지와 내용을 먼저 만나보고 관심 있는 책을 골라보세요.',
+          features: ['테마별 북큐레이션', '그림책·추천도서 진열', '신착·화제 도서 소개', '주민 참여 추천 코너'],
+          image: createPlaceholderSvg('3. 추천도서 전시 공간', '#b45309')
+        }
+      };
+
+      const DEFAULT_BOOKS = [
+        { id: 'b1', title: '어린 왕자', author: '생텍쥐페리', publisher: '열린책들', callNo: '863', location: '공간1', tags: '고전, 문학, 나눔', borrowed: false, borrower: '' },
+        { id: 'b2', title: '구름빵', author: '백희나', publisher: '한솔수북', callNo: '813.8', location: '공간3', tags: '그림책, 가족, 추천도서', borrowed: false, borrower: '' },
+        { id: 'b3', title: '쉬운 글로 읽는 우리 역사 이야기', author: '기똥찬편집부', publisher: '플랫폼북스', callNo: '911', location: '공간2', tags: '느린학습자, 쉬운글, 역사', borrowed: true, borrower: '김주민' },
+        { id: 'b4', title: '함께 자라는 디지털 세상', author: '주호찬', publisher: '나눔출판', callNo: '004', location: '공간2', tags: '느린학습자, 디지털, 학습', borrowed: false, borrower: '' },
+        { id: 'b5', title: '마을이 함께 키우는 아이들', author: '박민정', publisher: '돌베개', callNo: '370', location: '공간1', tags: '공동체, 교육, 인문', borrowed: false, borrower: '' },
+        { id: 'b6', title: '사계절 그림책 산책', author: '이서연', publisher: '보림', callNo: '080', location: '공간3', tags: '그림책, 계절, 전시', borrowed: false, borrower: '' }
+      ];
+
+      const DEFAULT_SNS = [
+        {
+          id: 's1',
+          author: '주호찬 사서',
+          category: '도서관 소식',
+          bookTag: '2027 주민 개방 준비',
+          content: '2027년도 기똥찬플랫폼도서관 운영위원 및 정기모임 회원을 상시 모집합니다. 책과 사람, 지역을 위한 마음이 있는 분들의 따뜻한 참여를 기다립니다.',
+          date: '2026-12-18',
+          likes: 12,
+          comments: [
+            { author: '양지현', text: '1층 공간이 아늑하고 밝아서 모임하기 정말 좋아요!' }
+          ]
+        },
+        {
+          id: 's2',
+          author: '지역 주민',
+          category: '느린학습자 나눔',
+          bookTag: '쉬운 글로 읽는 우리 역사 이야기',
+          content: '느린학습자 눈높이에 맞춘 도서와 공간 구성이 인상 깊습니다. 가족과 함께 다시 방문하겠습니다.',
+          date: '2026-12-15',
+          likes: 8,
+          comments: []
+        }
+      ];
+
+      let books = [];
+      let snsPosts = [];
+      let spaces = {};
+      let recruits = [];
+      let isLibrarianMode = false;
+      let bookViewMode = 'card';
+      let currentActiveSpaceId = '공간1';
+      let knownChangeTs = '0';
+      let changeWatcherId = null;
+      let remoteSyncTimerId = null;
+      let isRemoteSyncing = false;
+
+      function setSyncStatus(text) {
+        const badge = document.getElementById('sync-status-badge');
+        if (badge) badge.textContent = text;
+      }
+
+      function computeDataSignature() {
+        try {
+          const ts = localStorage.getItem(STORAGE_KEYS.lastUpdatedTs) || '0';
+          const bCount = Array.isArray(books) ? books.length : 0;
+          const sCount = Array.isArray(snsPosts) ? snsPosts.length : 0;
+          const rCount = Array.isArray(recruits) ? recruits.length : 0;
+          return `${ts}|b:${bCount}|s:${sCount}|r:${rCount}`;
+        } catch (e) {
+          return String(Date.now());
+        }
+      }
+
+      function saveSyncSnapshot() {
+        try {
+          localStorage.setItem(STORAGE_KEYS.syncSnapshot, computeDataSignature());
+        } catch (e) {}
+      }
+
+      function loadState() {
+        try {
+          const savedBooks = localStorage.getItem(STORAGE_KEYS.books);
+          books = savedBooks ? JSON.parse(savedBooks) : [...DEFAULT_BOOKS];
+        } catch (e) {
+          books = [...DEFAULT_BOOKS];
+        }
+
+        try {
+          const savedSns = localStorage.getItem(STORAGE_KEYS.sns);
+          snsPosts = savedSns ? JSON.parse(savedSns) : [...DEFAULT_SNS];
+        } catch (e) {
+          snsPosts = [...DEFAULT_SNS];
+        }
+
+        try {
+          const savedSpaces = localStorage.getItem(STORAGE_KEYS.spaces);
+          const parsedSpaces = savedSpaces ? JSON.parse(savedSpaces) : {};
+          spaces = {
+            공간1: { ...DEFAULT_SPACES.공간1, ...(parsedSpaces.공간1 || {}) },
+            공간2: { ...DEFAULT_SPACES.공간2, ...(parsedSpaces.공간2 || {}) },
+            공간3: { ...DEFAULT_SPACES.공간3, ...(parsedSpaces.공간3 || {}) }
+          };
+        } catch (e) {
+          spaces = JSON.parse(JSON.stringify(DEFAULT_SPACES));
+        }
+
+        try {
+          const savedRecruits = localStorage.getItem(STORAGE_KEYS.recruits);
+          recruits = savedRecruits ? JSON.parse(savedRecruits) : [];
+        } catch (e) {
+          recruits = [];
+        }
+
+        if (!localStorage.getItem(STORAGE_KEYS.pin)) {
+          try {
+            localStorage.setItem(STORAGE_KEYS.pin, '1234');
+          } catch (e) {}
+        }
+
+        knownChangeTs = localStorage.getItem(STORAGE_KEYS.lastUpdatedTs) || '0';
+      }
+
+      function touchLastUpdated(triggerRemotePush = true) {
+        const now = new Date();
+        const nowStr = now.toLocaleString('ko-KR');
+        const nowTs = String(now.getTime());
+        try {
+          localStorage.setItem(STORAGE_KEYS.lastUpdated, nowStr);
+          localStorage.setItem(STORAGE_KEYS.lastUpdatedTs, nowTs);
+        } catch (e) {}
+        knownChangeTs = nowTs;
+        saveSyncSnapshot();
+
+        const el = document.getElementById('last-updated-text');
+        if (el) el.textContent = `최종 수정: ${nowStr}`;
+        setSyncStatus(`방금 변경 반영 (${now.toLocaleTimeString('ko-KR')})`);
+
+        if (triggerRemotePush && SYNC_CONFIG.url) {
+          pushSnapshotToRemote({ silent: true });
+        }
+      }
+
+      function renderLastUpdatedLabel() {
+        const el = document.getElementById('last-updated-text');
+        if (!el) return;
+        const saved = localStorage.getItem(STORAGE_KEYS.lastUpdated);
+        el.textContent = saved ? `최종 수정: ${saved}` : '최종 수정: 기본 데이터 기준';
+      }
+
+      function estimateStorageUsageKb() {
+        let totalChars = 0;
+        Object.values(STORAGE_KEYS).forEach((key) => {
+          const val = localStorage.getItem(key);
+          if (val) totalChars += key.length + val.length;
+        });
+        return Math.round((totalChars * 2) / 1024);
+      }
+
+      function saveBooks(markUpdated = true) {
+        try {
+          localStorage.setItem(STORAGE_KEYS.books, JSON.stringify(books));
+          if (markUpdated) touchLastUpdated(true);
+        } catch (e) {
+          alert('브라우저 저장 공간이 부족합니다. 일부 사진이나 데이터를 정리해 주세요.');
+        }
+        updateStats();
+        renderBooks();
+      }
+
+      function saveSns(markUpdated = true) {
+        try {
+          localStorage.setItem(STORAGE_KEYS.sns, JSON.stringify(snsPosts));
+          if (markUpdated) touchLastUpdated(true);
+        } catch (e) {}
+        renderSnsFeed();
+      }
+
+      function saveSpaces(markUpdated = true) {
+        try {
+          localStorage.setItem(STORAGE_KEYS.spaces, JSON.stringify(spaces));
+          if (markUpdated) touchLastUpdated(true);
+        } catch (e) {
+          const usedKb = estimateStorageUsageKb();
+          alert(`사진 저장 용량 한도(약 5MB 내외)를 초과했을 수 있습니다. (현재 약 ${usedKb}KB 사용 중) 다른 사진으로 다시 시도해 주세요.`);
+        }
+        renderSpacesGrid();
+      }
+
+      function saveRecruits(markUpdated = true) {
+        try {
+          localStorage.setItem(STORAGE_KEYS.recruits, JSON.stringify(recruits));
+          if (markUpdated) touchLastUpdated(true);
+        } catch (e) {}
+        renderRecruits();
+      }
+
+      // 메인 변경 감지 및 동기화 엔진
+      function reloadFromLocalStorageOnChange() {
+        const latestTs = localStorage.getItem(STORAGE_KEYS.lastUpdatedTs) || '0';
+        const latestSig = localStorage.getItem(STORAGE_KEYS.syncSnapshot) || '';
+        const currentSig = computeDataSignature();
+
+        if (latestTs !== knownChangeTs || (latestSig && latestSig !== currentSig)) {
+          knownChangeTs = latestTs;
+          loadState();
+          updateStats();
+          renderSnsFeed();
+          renderBooks();
+          renderSpacesGrid();
+          renderRecruits();
+          renderLastUpdatedLabel();
+          saveSyncSnapshot();
+          setSyncStatus(`변경 감지 동기화 완료 (${new Date().toLocaleTimeString('ko-KR')})`);
+        }
+      }
+
+      async function pushSnapshotToRemote(options) {
+        const silent = options && options.silent !== undefined ? options.silent : true;
+        if (!SYNC_CONFIG.url || isRemoteSyncing) return;
+        isRemoteSyncing = true;
+        try {
+          const res = await fetch(SYNC_CONFIG.url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({
+              type: 'sync_snapshot',
+              updatedAt: localStorage.getItem(STORAGE_KEYS.lastUpdatedTs) || String(Date.now()),
+              books: books,
+              sns: snsPosts
+            })
+          });
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          const data = await res.json();
+          if (!data.ok) throw new Error(data.error || '원격 저장 실패');
+          setSyncStatus(`구글 시트 동기화 완료 (${new Date().toLocaleTimeString('ko-KR')})`);
+        } catch (err) {
+          if (!silent) console.warn('원격 동기화 전송 실패:', err);
+        } finally {
+          isRemoteSyncing = false;
+        }
+      }
+
+      async function pullFromRemoteUrl(options) {
+        const silent = options && options.silent !== undefined ? options.silent : true;
+        if (!SYNC_CONFIG.url || isRemoteSyncing) return;
+        isRemoteSyncing = true;
+        try {
+          const res = await fetch(SYNC_CONFIG.url, { cache: 'no-store' });
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          const data = await res.json();
+          let changed = false;
+
+          if (Array.isArray(data.books) && data.books.length > 0) {
+            books = data.books.map((item, idx) => {
+              const borrowedRaw = String(item.borrowed !== undefined ? item.borrowed : '').trim().toLowerCase();
+              return {
+                id: String(item.id || 'remote_b_' + idx),
+                title: String(item.title || '').trim(),
+                author: String(item.author || '').trim(),
+                publisher: String(item.publisher || '').trim(),
+                callNo: String(item.callNo || '').trim(),
+                location: String(item.location || '공간1').trim() || '공간1',
+                tags: String(item.tags || '').trim(),
+                borrowed: ['true', '1', 'y', '대여 중', '대여중'].indexOf(borrowedRaw) !== -1,
+                borrower: String(item.borrower || '').trim()
+              };
+            }).filter((b) => b.title && b.author);
+            localStorage.setItem(STORAGE_KEYS.books, JSON.stringify(books));
+            changed = true;
+          }
+
+          if (Array.isArray(data.sns)) {
+            snsPosts = data.sns.map((p, idx) => ({
+              id: String(p.id || 'remote_s_' + idx),
+              author: String(p.author || '도서관 이웃').trim(),
+              category: String(p.category || '도서관 소식').trim(),
+              bookTag: String(p.bookTag || '').trim(),
+              content: String(p.content || '').trim(),
+              date: String(p.date || '').trim(),
+              likes: Number(p.likes || 0),
+              comments: Array.isArray(p.comments) ? p.comments : []
+            })).filter((p) => p.content);
+            localStorage.setItem(STORAGE_KEYS.sns, JSON.stringify(snsPosts));
+            changed = true;
+          }
+
+          if (changed) {
+            touchLastUpdated(false);
+            updateStats();
+            renderSnsFeed();
+            renderBooks();
+            setSyncStatus(`원격 데이터 반영 (${new Date().toLocaleTimeString('ko-KR')})`);
+          }
+        } catch (err) {
+          if (!silent) console.warn('원격 불러오기 실패:', err);
+        } finally {
+          isRemoteSyncing = false;
+        }
+      }
+
+      function startChangeDrivenSync() {
+        if (changeWatcherId !== null) clearInterval(changeWatcherId);
+        if (remoteSyncTimerId !== null) clearInterval(remoteSyncTimerId);
+
+        saveSyncSnapshot();
+
+        // 다른 탭/창에서 저장소가 바뀔 때 즉시 감지
+        window.addEventListener('storage', (e) => {
+          if (e.key === STORAGE_KEYS.lastUpdatedTs || e.key === STORAGE_KEYS.syncSnapshot || e.key === STORAGE_KEYS.books || e.key === STORAGE_KEYS.sns) {
+            reloadFromLocalStorageOnChange();
+          }
+        });
+
+        // 탭으로 돌아올 때마다 변경 여부 확인
+        document.addEventListener('visibilitychange', () => {
+          if (!document.hidden) {
+            reloadFromLocalStorageOnChange();
+            if (SYNC_CONFIG.url) pullFromRemoteUrl({ silent: true });
+          }
+        });
+
+        // 변경 타임스탬프 감시 루프
+        changeWatcherId = setInterval(() => {
+          if (document.hidden) return;
+          reloadFromLocalStorageOnChange();
+        }, SYNC_CONFIG.changeCheckIntervalMs);
+
+        // 추후 SYNC_CONFIG.url 입력 시 원격 확인 루프
+        if (SYNC_CONFIG.url) {
+          pullFromRemoteUrl({ silent: true });
+          remoteSyncTimerId = setInterval(() => {
+            if (document.hidden) return;
+            pullFromRemoteUrl({ silent: true });
+          }, SYNC_CONFIG.remoteFallbackIntervalMs);
+        }
+      }
+
+      function updateStats() {
+        const total = books.length;
+        const borrowed = books.filter((b) => b.borrowed).length;
+        const available = total - borrowed;
+        const totalEl = document.getElementById('stat-total');
+        const availEl = document.getElementById('stat-available');
+        const borrEl = document.getElementById('stat-borrowed');
+        if (totalEl) totalEl.textContent = `${total}권`;
+        if (availEl) availEl.textContent = `${available}권`;
+        if (borrEl) borrEl.textContent = `${borrowed}권`;
+      }
+
+      function switchTab(tabName) {
+        document.querySelectorAll('.tab-content').forEach((el) => el.classList.add('hidden'));
+        const target = document.getElementById(`tab-${tabName}`);
+        if (target) target.classList.remove('hidden');
+
+        document.querySelectorAll('.tab-btn').forEach((btn) => {
+          btn.classList.toggle('active', btn.getAttribute('data-tab') === tabName);
+        });
+      }
+
+      function quickFilterByStatus(status) {
+        switchTab('search');
+        const sel = document.getElementById('book-status-filter');
+        if (sel) sel.value = status;
+        renderBooks();
+      }
+
+      function toggleLibrarianMode() {
+        if (isLibrarianMode) {
+          isLibrarianMode = false;
+          syncLibrarianUI();
+          return;
+        }
+        document.getElementById('pin-auth-section').classList.remove('hidden');
+        document.getElementById('pin-change-section').classList.add('hidden');
+        document.getElementById('pin-auth-input').value = '';
+        document.getElementById('pin-modal').classList.remove('hidden');
+        setTimeout(() => document.getElementById('pin-auth-input')?.focus(), 50);
+      }
+
+      function verifyPin() {
+        const inputVal = document.getElementById('pin-auth-input').value.trim();
+        const storedPin = localStorage.getItem(STORAGE_KEYS.pin) || '1234';
+        if (inputVal === storedPin) {
+          isLibrarianMode = true;
+          closePinModal();
+          syncLibrarianUI();
+        } else {
+          alert('PIN 번호가 일치하지 않습니다.');
+        }
+      }
+
+      function openChangePinModal() {
+        document.getElementById('pin-auth-section').classList.add('hidden');
+        document.getElementById('pin-change-section').classList.remove('hidden');
+        document.getElementById('pin-new-input').value = '';
+        document.getElementById('pin-modal').classList.remove('hidden');
+      }
+
+      function saveNewPin() {
+        const newPin = document.getElementById('pin-new-input').value.trim();
+        if (newPin.length < 4) {
+          alert('PIN 번호는 4자리 이상으로 입력해 주세요.');
+          return;
+        }
+        localStorage.setItem(STORAGE_KEYS.pin, newPin);
+        touchLastUpdated(false);
+        closePinModal();
+        alert('사서 PIN 번호가 변경되었습니다.');
+      }
+
+      function closePinModal(event) {
+        if (event && event.target !== event.currentTarget) return;
+        document.getElementById('pin-modal').classList.add('hidden');
+      }
+
+      function syncLibrarianUI() {
+        const btn = document.getElementById('librarian-mode-btn');
+        const icon = document.getElementById('librarian-mode-icon');
+        const label = document.getElementById('librarian-mode-label');
+        const panel = document.getElementById('librarian-panel');
+        const recruitAdminBox = document.getElementById('recruit-admin-box');
+        const spaceUploadBox = document.getElementById('space-upload-box');
+
+        if (isLibrarianMode) {
+          btn.className = 'px-4 py-2.5 rounded-xl font-bold text-xs sm:text-sm bg-amber-500 hover:bg-amber-400 text-slate-950 shadow-sm flex items-center gap-1.5 transition cursor-pointer';
+          icon.textContent = '🔓';
+          label.textContent = '사서 모드 ON';
+          panel.classList.remove('hidden');
+          recruitAdminBox.classList.remove('hidden');
+          spaceUploadBox.classList.remove('hidden');
+        } else {
+          btn.className = 'px-4 py-2.5 rounded-xl font-bold text-xs sm:text-sm bg-slate-800 hover:bg-slate-900 text-white shadow-sm flex items-center gap-1.5 transition cursor-pointer';
+          icon.textContent = '🔐';
+          label.textContent = '사서 모드 OFF';
+          panel.classList.add('hidden');
+          recruitAdminBox.classList.add('hidden');
+          spaceUploadBox.classList.add('hidden');
+        }
+        renderBooks();
+        renderRecruits();
+      }
+
+      // SNS 기능
+      function renderSnsFeed() {
+        const list = document.getElementById('sns-feed-list');
+        if (!list) return;
+        if (!snsPosts.length) {
+          list.innerHTML = '<div class="bg-white rounded-2xl p-8 text-center text-sm text-slate-500 border border-slate-200">등록된 소식이 없습니다. 첫 번째 소식을 남겨보세요!</div>';
+          return;
+        }
+
+        const defaultCommenter = (document.getElementById('sns-author')?.value || '').trim() || (isLibrarianMode ? '사서' : '이웃');
+
+        list.innerHTML = snsPosts.map((post) => {
+          const commentsHtml = (post.comments || []).map((c) => `
+            <div class="text-xs bg-slate-50 px-3 py-2 rounded-lg text-slate-700">
+              <strong class="text-slate-900">${escapeHtml(c.author)}:</strong> ${escapeHtml(c.text)}
+            </div>
+          `).join('');
+
+          return `
+            <article class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm space-y-3">
+              <div class="flex items-start justify-between gap-2">
+                <div>
+                  <div class="flex items-center gap-2 flex-wrap">
+                    <span class="text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800">${escapeHtml(post.category)}</span>
+                    <span class="text-sm font-extrabold text-slate-900">${escapeHtml(post.author)}</span>
+                    <span class="text-xs text-slate-400">${escapeHtml(post.date)}</span>
+                  </div>
+                  ${post.bookTag ? `<div class="text-xs text-amber-700 font-semibold mt-1">📖 ${escapeHtml(post.bookTag)}</div>` : ''}
+                </div>
+                ${isLibrarianMode ? `<button type="button" onclick="deleteSnsPost('${post.id}')" class="text-xs text-rose-600 hover:underline font-bold cursor-pointer">삭제</button>` : ''}
+              </div>
+              <p class="text-sm text-slate-700 leading-relaxed whitespace-pre-line">${escapeHtml(post.content)}</p>
+              <div class="flex items-center gap-3 pt-1">
+                <button type="button" onclick="likeSnsPost('${post.id}')" class="px-3 py-1 rounded-full bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold transition cursor-pointer">
+                  ❤️ 좋아요 ${post.likes || 0}
+                </button>
+              </div>
+              <div class="space-y-1.5 pt-2 border-t border-slate-100">
+                ${commentsHtml}
+                <form onsubmit="addSnsComment(event, '${post.id}')" class="flex flex-col sm:flex-row gap-2 pt-1">
+                  <input type="text" data-role="comment-author" value="${escapeHtml(defaultCommenter)}" placeholder="작성자" class="sm:w-28 px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs" />
+                  <input type="text" data-role="comment-text" placeholder="댓글을 입력하세요..." required class="flex-1 px-3 py-1.5 rounded-lg border border-slate-200 text-xs" />
+                  <button type="submit" class="px-3 py-1.5 rounded-lg bg-slate-800 text-white text-xs font-bold cursor-pointer">등록</button>
+                </form>
+              </div>
+            </article>
+          `;
+        }).join('');
+      }
+
+      function addSnsPost(event) {
+        event.preventDefault();
+        const author = (document.getElementById('sns-author').value || '').trim() || '도서관 이웃';
+        const category = document.getElementById('sns-category').value;
+        const bookTag = (document.getElementById('sns-book-tag').value || '').trim();
+        const content = (document.getElementById('sns-content').value || '').trim();
+        if (!content) return;
+
+        snsPosts.unshift({
+          id: 's_' + Date.now(),
+          author,
+          category,
+          bookTag,
+          content,
+          date: new Date().toISOString().slice(0, 10),
+          likes: 0,
+          comments: []
+        });
+        document.getElementById('sns-content').value = '';
+        document.getElementById('sns-book-tag').value = '';
+        saveSns();
+      }
+
+      function likeSnsPost(id) {
+        const item = snsPosts.find((p) => p.id === id);
+        if (!item) return;
+        item.likes = (item.likes || 0) + 1;
+        saveSns();
+      }
+
+      function addSnsComment(event, postId) {
+        event.preventDefault();
+        const authorInput = event.target.querySelector('[data-role="comment-author"]');
+        const textInput = event.target.querySelector('[data-role="comment-text"]') || event.target.querySelector('input');
+        const commentAuthor = (authorInput?.value || '').trim() || (isLibrarianMode ? '사서' : '이웃');
+        const text = (textInput?.value || '').trim();
+        if (!text) return;
+        const post = snsPosts.find((p) => p.id === postId);
+        if (!post) return;
+        post.comments = post.comments || [];
+        post.comments.push({ author: commentAuthor, text });
+        textInput.value = '';
+        saveSns();
+      }
+
+      function deleteSnsPost(id) {
+        if (!isLibrarianMode) return;
+        snsPosts = snsPosts.filter((p) => p.id !== id);
+        saveSns();
+      }
+
+      // 도서 검색 & 관리
+      function normalizeText(str) {
+        return String(str || '').toLowerCase().replace(/\s+/g, '');
+      }
+
+      function setBookViewMode(mode) {
+        bookViewMode = mode;
+        document.getElementById('view-card-btn').className = mode === 'card'
+          ? 'px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-900 text-white cursor-pointer'
+          : 'px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-700 cursor-pointer';
+        document.getElementById('view-table-btn').className = mode === 'table'
+          ? 'px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-900 text-white cursor-pointer'
+          : 'px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-700 cursor-pointer';
+        renderBooks();
+      }
+
+      function clearSearchInput() {
+        document.getElementById('book-search-input').value = '';
+        renderBooks();
+      }
+
+      function applyQuickKeyword(kw) {
+        document.getElementById('book-search-input').value = kw;
+        renderBooks();
+      }
+
+      function getFilteredBooks() {
+        const rawQuery = (document.getElementById('book-search-input')?.value || '').trim();
+        const keywords = rawQuery.split(/\s+/).filter(Boolean).map(normalizeText);
+        const locationFilter = document.getElementById('book-location-filter')?.value || 'all';
+        const statusFilter = document.getElementById('book-status-filter')?.value || 'all';
+        const sortBy = document.getElementById('book-sort-select')?.value || 'title';
+
+        const filtered = books.filter((book) => {
+          if (locationFilter !== 'all' && book.location !== locationFilter) return false;
+          if (statusFilter === 'available' && book.borrowed) return false;
+          if (statusFilter === 'borrowed' && !book.borrowed) return false;
+
+          if (keywords.length > 0) {
+            const haystack = normalizeText(`${book.title} ${book.author} ${book.publisher} ${book.callNo} ${book.tags} ${book.location}`);
+            return keywords.every((kw) => haystack.includes(kw));
+          }
+          return true;
+        });
+
+        filtered.sort((a, b) => {
+          if (sortBy === 'author') return String(a.author).localeCompare(String(b.author), 'ko');
+          if (sortBy === 'newest') return String(b.id).localeCompare(String(a.id));
+          return String(a.title).localeCompare(String(b.title), 'ko');
+        });
+
+        return filtered;
+      }
+
+      function renderBooks() {
+        const container = document.getElementById('book-list-container');
+        const countEl = document.getElementById('book-result-count');
+        if (!container) return;
+
+        const list = getFilteredBooks();
+        if (countEl) countEl.textContent = `검색 결과: 총 ${list.length}권`;
+
+        if (!list.length) {
+          container.innerHTML = '<div class="bg-white rounded-2xl p-10 text-center text-sm text-slate-500 border border-slate-200">조건에 맞는 도서가 없습니다.</div>';
+          return;
+        }
+
+        if (bookViewMode === 'table') {
+          container.innerHTML = `
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-x-auto">
+              <table class="w-full text-left border-collapse text-xs sm:text-sm">
+                <thead>
+                  <tr class="bg-slate-50 border-b border-slate-200 text-slate-700">
+                    <th class="py-3 px-4 font-extrabold">도서명</th>
+                    <th class="py-3 px-4 font-extrabold">저자</th>
+                    <th class="py-3 px-4 font-extrabold">출판사</th>
+                    <th class="py-3 px-4 font-extrabold">청구기호</th>
+                    <th class="py-3 px-4 font-extrabold">위치</th>
+                    <th class="py-3 px-4 font-extrabold">상태</th>
+                    ${isLibrarianMode ? '<th class="py-3 px-4 font-extrabold text-right">사서 관리</th>' : ''}
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                  ${list.map((b) => `
+                    <tr class="hover:bg-slate-50/70">
+                      <td class="py-3 px-4 font-bold text-slate-900">${escapeHtml(b.title)}</td>
+                      <td class="py-3 px-4 text-slate-700">${escapeHtml(b.author)}</td>
+                      <td class="py-3 px-4 text-slate-500">${escapeHtml(b.publisher || '-')}</td>
+                      <td class="py-3 px-4 text-slate-600">${escapeHtml(b.callNo || '-')}</td>
+                      <td class="py-3 px-4"><span class="px-2 py-0.5 rounded bg-emerald-50 text-emerald-800 text-xs font-bold">${escapeHtml(b.location)}</span></td>
+                      <td class="py-3 px-4">
+                        ${b.borrowed
+                          ? `<span class="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 text-xs font-bold">대여 중${b.borrower ? ` (${escapeHtml(b.borrower)})` : ''}</span>`
+                          : `<span class="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-xs font-bold">대여 가능</span>`}
+                      </td>
+                      ${isLibrarianMode ? `
+                        <td class="py-3 px-4 text-right whitespace-nowrap space-x-1">
+                          <button type="button" onclick="toggleBorrow('${b.id}')" class="px-2.5 py-1 rounded bg-slate-100 hover:bg-slate-200 text-xs font-bold cursor-pointer">${b.borrowed ? '반납' : '대여'}</button>
+                          <button type="button" onclick="openBookModal('${b.id}')" class="px-2.5 py-1 rounded bg-sky-50 hover:bg-sky-100 text-sky-800 text-xs font-bold cursor-pointer">수정</button>
+                          <button type="button" onclick="deleteBook('${b.id}')" class="px-2.5 py-1 rounded bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold cursor-pointer">삭제</button>
+                        </td>
+                      ` : ''}
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+          `;
+          return;
+        }
+
+        container.innerHTML = `
+          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            ${list.map((b) => `
+              <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm flex flex-col justify-between gap-3">
+                <div class="space-y-1.5">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-800">${escapeHtml(b.location)}</span>
+                    ${b.borrowed
+                      ? `<span class="text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800">대여 중</span>`
+                      : `<span class="text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800">대여 가능</span>`}
+                  </div>
+                  <h3 class="text-base font-extrabold text-slate-900 pt-1">${escapeHtml(b.title)}</h3>
+                  <p class="text-xs text-slate-600"><strong>저자:</strong> ${escapeHtml(b.author)} · <strong>출판사:</strong> ${escapeHtml(b.publisher || '-')}</p>
+                  <p class="text-xs text-slate-500"><strong>청구기호:</strong> ${escapeHtml(b.callNo || '-')}</p>
+                  ${b.borrowed && b.borrower ? `<p class="text-xs text-amber-700 font-semibold">대여자: ${escapeHtml(b.borrower)}</p>` : ''}
+                  ${b.tags ? `<div class="flex flex-wrap gap-1 pt-1">${b.tags.split(',').map((t) => `<span class="text-[11px] px-2 py-0.5 rounded bg-slate-100 text-slate-600">#${escapeHtml(t.trim())}</span>`).join('')}</div>` : ''}
+                </div>
+                ${isLibrarianMode ? `
+                  <div class="flex items-center justify-end gap-2 pt-3 border-t border-slate-100">
+                    <button type="button" onclick="toggleBorrow('${b.id}')" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-bold cursor-pointer">${b.borrowed ? '반납 처리' : '대여 처리'}</button>
+                    <button type="button" onclick="openBookModal('${b.id}')" class="px-3 py-1.5 rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-800 text-xs font-bold cursor-pointer">수정</button>
+                    <button type="button" onclick="deleteBook('${b.id}')" class="px-3 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold cursor-pointer">삭제</button>
+                  </div>
+                ` : ''}
+              </div>
+            `).join('')}
+          </div>
+        `;
+      }
+
+      function openBookModal(bookId = null) {
+        if (!isLibrarianMode) {
+          alert('사서 모드에서 이용하실 수 있습니다.');
+          return;
+        }
+        const modal = document.getElementById('book-modal');
+        const titleEl = document.getElementById('book-modal-title');
+        document.getElementById('book-edit-id').value = '';
+        document.getElementById('book-title').value = '';
+        document.getElementById('book-author').value = '';
+        document.getElementById('book-publisher').value = '';
+        document.getElementById('book-callno').value = '';
+        document.getElementById('book-location').value = '공간1';
+        document.getElementById('book-tags').value = '';
+
+        if (bookId) {
+          const found = books.find((b) => b.id === bookId);
+          if (found) {
+            titleEl.textContent = '도서 정보 수정';
+            document.getElementById('book-edit-id').value = found.id;
+            document.getElementById('book-title').value = found.title;
+            document.getElementById('book-author').value = found.author;
+            document.getElementById('book-publisher').value = found.publisher || '';
+            document.getElementById('book-callno').value = found.callNo || '';
+            document.getElementById('book-location').value = found.location || '공간1';
+            document.getElementById('book-tags').value = found.tags || '';
+          }
+        } else {
+          titleEl.textContent = '새 도서 등록';
+        }
+        modal.classList.remove('hidden');
+      }
+
+      function closeBookModal(event) {
+        if (event && event.target !== event.currentTarget) return;
+        document.getElementById('book-modal').classList.add('hidden');
+      }
+
+      function saveBook(event) {
+        event.preventDefault();
+        if (!isLibrarianMode) return;
+        const editId = document.getElementById('book-edit-id').value;
+        const title = document.getElementById('book-title').value.trim();
+        const author = document.getElementById('book-author').value.trim();
+        const publisher = document.getElementById('book-publisher').value.trim();
+        const callNo = document.getElementById('book-callno').value.trim();
+        const location = document.getElementById('book-location').value;
+        const tags = document.getElementById('book-tags').value.trim();
+
+        if (!title || !author) return;
+
+        if (editId) {
+          const idx = books.findIndex((b) => b.id === editId);
+          if (idx !== -1) {
+            books[idx] = { ...books[idx], title, author, publisher, callNo, location, tags };
+          }
+        } else {
+          books.unshift({
+            id: 'b_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+            title,
+            author,
+            publisher,
+            callNo,
+            location,
+            tags,
+            borrowed: false,
+            borrower: ''
+          });
+        }
+        closeBookModal();
+        saveBooks();
+      }
+
+      function toggleBorrow(id) {
+        if (!isLibrarianMode) return;
+        const book = books.find((b) => b.id === id);
+        if (!book) return;
+        if (book.borrowed) {
+          book.borrowed = false;
+          book.borrower = '';
+        } else {
+          const borrowerName = prompt('대여자 성함을 입력하세요:', '방문객');
+          if (borrowerName === null) return;
+          book.borrowed = true;
+          book.borrower = borrowerName.trim() || '방문객';
+        }
+        saveBooks();
+      }
+
+      function deleteBook(id) {
+        if (!isLibrarianMode) return;
+        if (!confirm('이 도서를 목록에서 삭제하시겠습니까?')) return;
+        books = books.filter((b) => b.id !== id);
+        saveBooks();
+      }
+
+      // 엑셀 / CSV 연동
+      function openExcelModal() {
+        if (!isLibrarianMode) {
+          alert('사서 모드에서 이용하실 수 있습니다.');
+          return;
+        }
+        document.getElementById('excel-modal').classList.remove('hidden');
+      }
+
+      function closeExcelModal(event) {
+        if (event && event.target !== event.currentTarget) return;
+        document.getElementById('excel-modal').classList.add('hidden');
+      }
+
+      function fillSampleExcelText() {
+        document.getElementById('excel-paste-area').value = [
+          '도서명\t저자\t출판사\t청구기호\t위치\t키워드',
+          '강아지 똥\t권정생\t길벗어린이\t813.8\t공간3\t그림책, 나눔, 추천도서',
+          '다정한 것이 살아남는다\t브라이언 헤어\t바다출판사\t573.2\t공간1\t인문, 공동체',
+          '한글로 쉽게 배우는 디지털 생활\t기똥찬연구회\t플랫폼북스\t004\t공간2\t느린학습자, 디지털'
+        ].join('\n');
+      }
+
+      function handleExcelFileSelect(event) {
+        const file = event.target.files && event.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = function (e) {
+          try {
+            const data = new Uint8Array(e.target.result);
+            const workbook = XLSX.read(data, { type: 'array' });
+            const firstSheetName = workbook.SheetNames[0];
+            const worksheet = workbook.Sheets[firstSheetName];
+            const rows = XLSX.utils.sheet_to_json(worksheet, { header: 1, defval: '' });
+            ingestRows(rows);
+            closeExcelModal();
+          } catch (err) {
+            alert('파일을 읽는 중 오류가 발생했습니다. CSV 또는 엑셀(.xlsx/.xls) 형식을 확인해 주세요.');
+          }
+          event.target.value = '';
+        };
+        reader.readAsArrayBuffer(file);
+      }
+
+      function importExcelFromTextarea() {
+        const raw = (document.getElementById('excel-paste-area').value || '').trim();
+        if (!raw) {
+          alert('붙여넣을 도서 데이터를 입력해 주세요.');
+          return;
+        }
+        const delimiter = raw.includes('\t') ? '\t' : ',';
+        const rows = raw.split(/\r?\n/).map((line) => line.split(delimiter).map((c) => c.trim()));
+        ingestRows(rows);
+        closeExcelModal();
+      }
+
+      function resolveLocationName(rawLoc) {
+        const compact = String(rawLoc || '').replace(/\s+/g, '').toLowerCase();
+        if (!compact) return '공간1';
+        if (compact.includes('공간3') || compact.includes('3') || compact.includes('전시') || compact.includes('추천')) return '공간3';
+        if (compact.includes('공간2') || compact.includes('2') || compact.includes('정보') || compact.includes('학습') || compact.includes('검색')) return '공간2';
+        if (compact.includes('공간1') || compact.includes('1') || compact.includes('열람') || compact.includes('커뮤니티') || compact.includes('서가')) return '공간1';
+        return '공간1';
+      }
+
+      function ingestRows(rows) {
+        if (!Array.isArray(rows) || !rows.length) return;
+        let lastTitle = '';
+        let lastAuthor = '';
+        let addedCount = 0;
+
+        rows.forEach((row, index) => {
+          if (!Array.isArray(row) || !row.length) return;
+          const c0 = String(row[0] || '').trim();
+          const c1 = String(row[1] || '').trim();
+          const c2 = String(row[2] || '').trim();
+          const c3 = String(row[3] || '').trim();
+          const c4 = String(row[4] || '').trim();
+          const c5 = String(row[5] || '').trim();
+
+          if (index === 0 && (c0.includes('도서명') || c0.toLowerCase().includes('title'))) {
+            return;
+          }
+
+          const title = c0 || lastTitle;
+          const author = c1 || lastAuthor;
+          if (!title || !author) return;
+
+          lastTitle = title;
+          lastAuthor = author;
+
+          const loc = resolveLocationName(c4);
+
+          books.unshift({
+            id: 'b_' + Date.now() + '_' + addedCount + '_' + Math.random().toString(36).slice(2, 5),
+            title,
+            author,
+            publisher: c2,
+            callNo: c3,
+            location: loc,
+            tags: c5,
+            borrowed: false,
+            borrower: ''
+          });
+          addedCount++;
+        });
+
+        if (addedCount > 0) {
+          saveBooks();
+          alert(`${addedCount}권의 도서가 반영되었습니다.`);
+        } else {
+          alert('추가할 유효한 도서 행이 없습니다.');
+        }
+      }
+
+      function exportBooksToExcel() {
+        const wsData = [
+          ['도서명', '저자', '출판사', '청구기호', '위치', '키워드', '대여상태', '대여자'],
+          ...books.map((b) => [
+            b.title,
+            b.author,
+            b.publisher || '',
+            b.callNo || '',
+            b.location || '공간1',
+            b.tags || '',
+            b.borrowed ? '대여 중' : '대여 가능',
+            b.borrower || ''
+          ])
+        ];
+        const wb = XLSX.utils.book_new();
+        const ws = XLSX.utils.aoa_to_sheet(wsData);
+        XLSX.utils.book_append_sheet(wb, ws, '도서목록');
+        XLSX.writeFile(wb, `기똥찬플랫폼도서관_도서목록_${new Date().toISOString().slice(0, 10)}.xlsx`);
+      }
+
+      // 공간 1, 2, 3 & 자동 리사이즈 업로드
+      function renderSpacesGrid() {
+        const grid = document.getElementById('spaces-grid');
+        if (!grid) return;
+
+        grid.innerHTML = ['공간1', '공간2', '공간3'].map((spaceId) => {
+          const sp = spaces[spaceId] || DEFAULT_SPACES[spaceId];
+          return `
+            <div onclick="openSpaceModal('${spaceId}')" class="space-card bg-white rounded-2xl overflow-hidden border border-slate-200 shadow-sm cursor-pointer flex flex-col">
+              <div class="relative aspect-video bg-slate-100 overflow-hidden">
+                <img src="${sp.image}" alt="${escapeHtml(sp.badge)}" class="w-full h-full object-cover" />
+                <span class="absolute top-3 left-3 px-3 py-1 rounded-full bg-emerald-950/85 text-white text-xs font-extrabold shadow">
+                  ${escapeHtml(sp.badge)}
+                </span>
+              </div>
+              <div class="p-5 flex-1 flex flex-col justify-between gap-3">
+                <div>
+                  <h3 class="text-base sm:text-lg font-extrabold text-slate-900">${escapeHtml(sp.name)}</h3>
+                  <p class="text-xs sm:text-sm text-slate-600 mt-1.5 leading-relaxed">${escapeHtml(sp.summary)}</p>
+                </div>
+                <div class="text-xs font-bold text-emerald-800 flex items-center justify-between pt-2 border-t border-slate-100">
+                  <span>사진 및 상세 안내 보기</span>
+                  <span>→</span>
+                </div>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      function openSpaceModal(spaceId) {
+        currentActiveSpaceId = spaceId;
+        const sp = spaces[spaceId] || DEFAULT_SPACES[spaceId];
+        document.getElementById('space-modal-badge').textContent = sp.badge;
+        document.getElementById('space-modal-title').textContent = sp.name;
+        document.getElementById('space-modal-img').src = sp.image;
+        document.getElementById('space-modal-desc').textContent = sp.desc;
+        document.getElementById('space-modal-features').innerHTML = (sp.features || [])
+          .map((f) => `<span class="px-3 py-1 rounded-full bg-emerald-50 text-emerald-900 text-xs font-bold border border-emerald-200">✓ ${escapeHtml(f)}</span>`)
+          .join('');
+        document.getElementById('space-modal').classList.remove('hidden');
+      }
+
+      function closeSpaceModal(event) {
+        if (event && event.target !== event.currentTarget) return;
+        document.getElementById('space-modal').classList.add('hidden');
+      }
+
+      function compressImageDataUrl(file, callback) {
+        const reader = new FileReader();
+        reader.onload = function (e) {
+          const img = new Image();
+          img.onload = function () {
+            const maxDimList = [1000, 800, 640];
+            let resultUrl = '';
+
+            for (let i = 0; i < maxDimList.length; i++) {
+              const maxDim = maxDimList[i];
+              let width = img.width;
+              let height = img.height;
+
+              if (width > maxDim || height > maxDim) {
+                if (width >= height) {
+                  height = Math.round((height * maxDim) / width);
+                  width = maxDim;
+                } else {
+                  width = Math.round((width * maxDim) / height);
+                  height = maxDim;
+                }
+              }
+
+              const canvas = document.createElement('canvas');
+              canvas.width = Math.max(1, width);
+              canvas.height = Math.max(1, height);
+              const ctx = canvas.getContext('2d');
+              ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+              resultUrl = canvas.toDataURL('image/jpeg', 0.78);
+
+              if (resultUrl.length < 950000) break;
+            }
+            callback(resultUrl);
+          };
+          img.src = e.target.result;
+        };
+        reader.readAsDataURL(file);
+      }
+
+      function handleSpacePhotoUpload(event) {
+        if (!isLibrarianMode) {
+          alert('사서 모드에서만 사진을 변경할 수 있습니다.');
+          return;
+        }
+        const file = event.target.files && event.target.files[0];
+        if (!file) return;
+
+        compressImageDataUrl(file, function (compressedUrl) {
+          spaces[currentActiveSpaceId].image = compressedUrl;
+          document.getElementById('space-modal-img').src = compressedUrl;
+          saveSpaces();
+          alert(`${currentActiveSpaceId} 사진이 자동 리사이즈되어 저장되었습니다.`);
+        });
+        event.target.value = '';
+      }
+
+      // 운영위원 & 정기모임 회원 신청
+      function submitRecruitApplication(event) {
+        event.preventDefault();
+        const name = document.getElementById('recruit-name').value.trim();
+        const phone = document.getElementById('recruit-phone').value.trim();
+        const role = document.getElementById('recruit-role').value;
+        const message = document.getElementById('recruit-message').value.trim();
+        if (!name || !phone) return;
+
+        recruits.unshift({
+          id: 'r_' + Date.now(),
+          name,
+          phone,
+          role,
+          message,
+          date: new Date().toLocaleString('ko-KR')
+        });
+        document.getElementById('recruit-form').reset();
+        saveRecruits();
+        alert('신청서가 접수되었습니다. 따뜻한 관심 감사드립니다!');
+      }
+
+      function renderRecruits() {
+        const listEl = document.getElementById('recruit-list');
+        const badgeEl = document.getElementById('recruit-count-badge');
+        if (!listEl) return;
+        if (badgeEl) badgeEl.textContent = `${recruits.length}건`;
+
+        if (!recruits.length) {
+          listEl.innerHTML = '<div class="text-xs text-slate-400 py-4 text-center">아직 접수된 신청 내역이 없습니다.</div>';
+          return;
+        }
+
+        listEl.innerHTML = recruits.map((r) => `
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs space-y-1">
+            <div class="flex items-center justify-between">
+              <strong class="text-slate-900 text-sm">${escapeHtml(r.name)}</strong>
+              <span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 font-bold">${escapeHtml(r.role)}</span>
+            </div>
+            <div class="text-slate-600">연락처: ${escapeHtml(r.phone)} · ${escapeHtml(r.date)}</div>
+            ${r.message ? `<p class="text-slate-700 pt-1">${escapeHtml(r.message)}</p>` : ''}
+          </div>
+        `).join('');
+      }
+
+      // 전체 백업 & 복원 (JSON)
+      function exportAllBackup() {
+        const payload = {
+          app: '기똥찬플랫폼도서관_SNS포털',
+          exportedAt: new Date().toISOString(),
+          lastUpdated: localStorage.getItem(STORAGE_KEYS.lastUpdated) || '',
+          books,
+          snsPosts,
+          spaces,
+          recruits
+        };
+        const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `기똥찬플랫폼도서관_백업_${new Date().toISOString().slice(0, 10)}.json`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+      }
+
+      function isValidBackupPayload(parsed) {
+        if (!parsed || typeof parsed !== 'object') return false;
+        const hasValidAppTag = parsed.app === '기똥찬플랫폼도서관_SNS포털';
+        const hasAnyDataArray = Array.isArray(parsed.books) || Array.isArray(parsed.snsPosts) || Array.isArray(parsed.recruits) || (parsed.spaces && typeof parsed.spaces === 'object');
+        return Boolean(hasValidAppTag || hasAnyDataArray);
+      }
+
+      function importAllBackup(event) {
+        const file = event.target.files && event.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = function (e) {
+          try {
+            const parsed = JSON.parse(e.target.result);
+            if (!isValidBackupPayload(parsed)) {
+              throw new Error('기똥찬플랫폼도서관 백업 형식이 아닙니다.');
+            }
+
+            if (Array.isArray(parsed.books)) books = parsed.books;
+            if (Array.isArray(parsed.snsPosts)) snsPosts = parsed.snsPosts;
+            if (parsed.spaces && typeof parsed.spaces === 'object') {
+              spaces = {
+                공간1: { ...DEFAULT_SPACES.공간1, ...(parsed.spaces.공간1 || {}) },
+                공간2: { ...DEFAULT_SPACES.공간2, ...(parsed.spaces.공간2 || {}) },
+                공간3: { ...DEFAULT_SPACES.공간3, ...(parsed.spaces.공간3 || {}) }
+              };
+            }
+            if (Array.isArray(parsed.recruits)) recruits = parsed.recruits;
+
+            saveBooks(false);
+            saveSns(false);
+            saveSpaces(false);
+            saveRecruits(false);
+            touchLastUpdated(true);
+            alert('전체 백업 데이터가 성공적으로 복원되었습니다.');
+          } catch (err) {
+            alert('백업 파일을 불러오는 중 오류가 발생했습니다. 기똥찬플랫폼도서관 JSON 백업 파일인지 확인해 주세요.');
+          }
+          event.target.value = '';
+        };
+        reader.readAsText(file, 'utf-8');
+      }
+
+      function escapeHtml(str) {
+        return String(str || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function initApp() {
+        try {
+          loadState();
+          updateStats();
+          renderSnsFeed();
+          renderBooks();
+          renderSpacesGrid();
+          renderRecruits();
+          renderLastUpdatedLabel();
+          startChangeDrivenSync();
+        } catch (err) {
+          console.error('초기화 중 오류:', err);
+        }
+      }
+
+      // 전역 함수 등록
+      window.switchTab = switchTab;
+      window.quickFilterByStatus = quickFilterByStatus;
+      window.toggleLibrarianMode = toggleLibrarianMode;
+      window.verifyPin = verifyPin;
+      window.openChangePinModal = openChangePinModal;
+      window.saveNewPin = saveNewPin;
+      window.closePinModal = closePinModal;
+      window.addSnsPost = addSnsPost;
+      window.likeSnsPost = likeSnsPost;
+      window.addSnsComment = addSnsComment;
+      window.deleteSnsPost = deleteSnsPost;
+      window.setBookViewMode = setBookViewMode;
+      window.clearSearchInput = clearSearchInput;
+      window.applyQuickKeyword = applyQuickKeyword;
+      window.renderBooks = renderBooks;
+      window.openBookModal = openBookModal;
+      window.closeBookModal = closeBookModal;
+      window.saveBook = saveBook;
+      window.toggleBorrow = toggleBorrow;
+      window.deleteBook = deleteBook;
+      window.openExcelModal = openExcelModal;
+      window.closeExcelModal = closeExcelModal;
+      window.fillSampleExcelText = fillSampleExcelText;
+      window.handleExcelFileSelect = handleExcelFileSelect;
+      window.importExcelFromTextarea = importExcelFromTextarea;
+      window.exportBooksToExcel = exportBooksToExcel;
+      window.openSpaceModal = openSpaceModal;
+      window.closeSpaceModal = closeSpaceModal;
+      window.handleSpacePhotoUpload = handleSpacePhotoUpload;
+      window.submitRecruitApplication = submitRecruitApplication;
+      window.exportAllBackup = exportAllBackup;
+      window.importAllBackup = importAllBackup;
+
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', initApp);
+      } else {
+        initApp();
+      }
+    })();
+  </script>
+</body>
+</html>
