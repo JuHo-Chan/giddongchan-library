@@ -1,503 +1,202 @@
-<!DOCTYPE html>
-<html lang="ko">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>기똥찬플랫폼도서관</title>
-  <style>
-    :root {
-      --green: #1b5e37;
-      --green-dark: #134427;
-      --green-soft: #eaf3ed;
-      --amber: #d97706;
-      --bg: #f4f6f2;
-      --card: #ffffff;
-      --text: #1f2937;
-      --muted: #6b7280;
-      --border: #d9e2da;
-      --radius: 12px;
+/**
+ * 기똥찬플랫폼도서관 운영DB + 사서 전용 업로드 API
+ * - 스크립트 속성: LIBRARIAN_PIN, DRIVE_FOLDER_ID
+ */
+
+function doGet(e) {
+  try {
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    const type = (e && e.parameter && e.parameter.type) ? String(e.parameter.type).trim() : 'all';
+
+    let payload;
+    if (type === 'notices') {
+      payload = { ok: true, notices: readSheetAsObjects_(ss, '공지사항') };
+    } else if (type === 'books') {
+      payload = { ok: true, books: readSheetAsObjects_(ss, '장서목록') };
+    } else if (type === 'portals') {
+      payload = { ok: true, portals: readSheetAsObjects_(ss, '포털정보') };
+    } else {
+      payload = {
+        ok: true,
+        updatedAt: new Date().toISOString(),
+        notices: readSheetAsObjects_(ss, '공지사항'),
+        books: readSheetAsObjects_(ss, '장서목록'),
+        portals: readSheetAsObjects_(ss, '포털정보')
+      };
+    }
+    return jsonResponse_(payload);
+  } catch (err) {
+    return jsonResponse_({ ok: false, error: err.message || String(err) });
+  }
+}
+
+function doPost(e) {
+  try {
+    if (!e || !e.postData || !e.postData.contents) {
+      return jsonResponse_({ ok: false, error: '요청 본문이 비어 있습니다.' });
     }
 
-    * { box-sizing: border-box; }
+    const body = JSON.parse(e.postData.contents);
+    const props = PropertiesService.getScriptProperties();
+    const expectedPin = String(props.getProperty('LIBRARIAN_PIN') || '').trim();
+    const folderId = String(props.getProperty('DRIVE_FOLDER_ID') || '').trim();
 
-    body {
-      margin: 0;
-      font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif;
-      background: var(--bg);
-      color: var(--text);
-      line-height: 1.55;
+    if (!expectedPin || String(body.pin || '').trim() !== expectedPin) {
+      return jsonResponse_({ ok: false, error: '사서 인증에 실패했습니다.' });
     }
 
-    .header {
-      background: var(--green);
-      color: #fff;
-      padding: 20px 16px;
-    }
+    const action = String(body.action || '').trim();
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
 
-    .header-inner {
-      max-width: 960px;
-      margin: 0 auto;
-    }
+    // 1) 모든 파일 형식 업로드 (워드, 이미지, PDF, HWP, ZIP 등)
+    if (action === 'uploadFile') {
+      if (!folderId) return jsonResponse_({ ok: false, error: 'DRIVE_FOLDER_ID가 설정되지 않았습니다.' });
+      const fileName = sanitizeFileName_(body.fileName || 'upload.bin');
+      const mimeType = String(body.mimeType || 'application/octet-stream');
+      const base64Data = String(body.base64Data || '');
+      if (!base64Data) return jsonResponse_({ ok: false, error: '파일 데이터가 없습니다.' });
 
-    .header h1 {
-      margin: 0;
-      font-size: 1.45rem;
-      letter-spacing: -0.02em;
-    }
+      const bytes = Utilities.base64Decode(base64Data);
+      const blob = Utilities.newBlob(bytes, mimeType, fileName);
+      const folder = DriveApp.getFolderById(folderId);
+      const file = folder.createFile(blob);
 
-    .header p {
-      margin: 6px 0 0;
-      font-size: 0.92rem;
-      opacity: 0.9;
-    }
+      // 방문객이 첨부파일을 열 수 있도록 보기 권한 부여 (필요 시 기관 정책에 맞게 조정)
+      file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
 
-    .tabs {
-      position: sticky;
-      top: 0;
-      z-index: 10;
-      background: #fff;
-      border-bottom: 1px solid var(--border);
-    }
-
-    .tabs-inner {
-      max-width: 960px;
-      margin: 0 auto;
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 6px;
-      padding: 10px 12px;
-    }
-
-    .tab-btn {
-      appearance: none;
-      border: 1px solid var(--border);
-      background: #fff;
-      color: var(--text);
-      padding: 10px 8px;
-      border-radius: 10px;
-      font-size: 0.95rem;
-      font-weight: 600;
-      cursor: pointer;
-      transition: background 0.15s, color 0.15s, border-color 0.15s;
-    }
-
-    .tab-btn.active {
-      background: var(--green);
-      border-color: var(--green);
-      color: #fff;
-    }
-
-    main {
-      max-width: 960px;
-      margin: 0 auto;
-      padding: 18px 14px 48px;
-    }
-
-    .panel { display: none; }
-    .panel.active { display: block; }
-
-    .card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 16px;
-      margin-bottom: 14px;
-    }
-
-    .card h2 {
-      margin: 0 0 10px;
-      font-size: 1.15rem;
-      color: var(--green-dark);
-    }
-
-    .status-bar {
-      font-size: 0.85rem;
-      color: var(--muted);
-      margin-bottom: 12px;
-    }
-
-    .search-row {
-      display: flex;
-      gap: 8px;
-      margin-bottom: 12px;
-      flex-wrap: wrap;
-    }
-
-    .search-row input,
-    .search-row select {
-      padding: 10px 12px;
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      font-size: 0.95rem;
-      background: #fff;
-      color: var(--text);
-    }
-
-    .search-row input {
-      flex: 1 1 220px;
-    }
-
-    .item-list {
-      display: grid;
-      gap: 10px;
-    }
-
-    .item {
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 13px 14px;
-      background: #fff;
-    }
-
-    .item-title {
-      font-weight: 700;
-      font-size: 1rem;
-      margin-bottom: 4px;
-      color: var(--text);
-    }
-
-    .item-meta {
-      font-size: 0.86rem;
-      color: var(--muted);
-      margin-bottom: 6px;
-    }
-
-    .item-desc {
-      font-size: 0.92rem;
-      white-space: pre-wrap;
-    }
-
-    .badge {
-      display: inline-block;
-      padding: 2px 8px;
-      border-radius: 999px;
-      font-size: 0.78rem;
-      font-weight: 600;
-      background: var(--green-soft);
-      color: var(--green-dark);
-      margin-right: 6px;
-    }
-
-    .badge-amber {
-      background: #fef3c7;
-      color: #92400e;
-    }
-
-    .link-btn {
-      display: inline-block;
-      margin-top: 8px;
-      padding: 6px 12px;
-      border-radius: 8px;
-      background: var(--green);
-      color: #fff;
-      text-decoration: none;
-      font-size: 0.86rem;
-      font-weight: 600;
-    }
-
-    .link-btn:hover {
-      background: var(--green-dark);
-    }
-
-    .empty {
-      text-align: center;
-      color: var(--muted);
-      padding: 24px 12px;
-      font-size: 0.92rem;
-    }
-
-    .error-box {
-      background: #fef2f2;
-      border: 1px solid #fecaca;
-      color: #991b1b;
-      padding: 12px;
-      border-radius: 10px;
-      font-size: 0.9rem;
-      margin-bottom: 12px;
-    }
-
-    footer {
-      text-align: center;
-      font-size: 0.82rem;
-      color: var(--muted);
-      padding: 16px;
-    }
-  </style>
-</head>
-<body>
-  <header class="header">
-    <div class="header-inner">
-      <h1>기똥찬플랫폼도서관</h1>
-      <p>누구나 어디서나 PC·스마트폰으로 이용하는 동네 정보·독서 플랫폼</p>
-    </div>
-  </header>
-
-  <nav class="tabs" aria-label="주요 메뉴">
-    <div class="tabs-inner">
-      <button type="button" class="tab-btn active" data-tab="intro">소개·공지</button>
-      <button type="button" class="tab-btn" data-tab="books">장서검색</button>
-      <button type="button" class="tab-btn" data-tab="portals">포털 정보</button>
-    </div>
-  </nav>
-
-  <main>
-    <div id="globalError" class="error-box" style="display:none;"></div>
-    <div id="statusBar" class="status-bar">데이터를 불러오는 중입니다...</div>
-
-    <!-- 1. 소개 및 공지 -->
-    <section id="tab-intro" class="panel active">
-      <div class="card">
-        <h2>도서관 소개</h2>
-        <p style="margin:0;">
-          기똥찬플랫폼도서관은 그림책·인문·교육 자료를 함께 나누고, 온라인 포털 정보를 한곳에서 찾을 수 있는 열린 커뮤니티 도서관입니다.
-          PC와 스마트폰에서 별도 설치 없이 바로 장서와 온라인 정보를 검색하실 수 있습니다.
-        </p>
-      </div>
-
-      <div class="card">
-        <h2>공지사항</h2>
-        <div id="noticeList" class="item-list">
-          <div class="empty">등록된 공지사항을 불러오는 중입니다.</div>
-        </div>
-      </div>
-    </section>
-
-    <!-- 2. 장서검색 -->
-    <section id="tab-books" class="panel">
-      <div class="card">
-        <h2>장서검색</h2>
-        <div class="search-row">
-          <input id="bookQuery" type="search" placeholder="도서명, 저자, 출판사, 청구기호 검색" />
-          <select id="bookCategory">
-            <option value="">전체 분류</option>
-          </select>
-        </div>
-        <div id="bookCount" class="status-bar"></div>
-        <div id="bookList" class="item-list">
-          <div class="empty">장서 목록을 불러오는 중입니다.</div>
-        </div>
-      </div>
-    </section>
-
-    <!-- 3. 포털 정보 -->
-    <section id="tab-portals" class="panel">
-      <div class="card">
-        <h2>포털 정보 (온라인 자료)</h2>
-        <div class="search-row">
-          <input id="portalQuery" type="search" placeholder="자료명, 설명, 제공기관 검색" />
-          <select id="portalCategory">
-            <option value="">전체 분류</option>
-          </select>
-        </div>
-        <div id="portalCount" class="status-bar"></div>
-        <div id="portalList" class="item-list">
-          <div class="empty">포털 정보를 불러오는 중입니다.</div>
-        </div>
-      </div>
-    </section>
-  </main>
-
-  <footer>© 기똥찬플랫폼도서관</footer>
-
-  <script>
-    // ▼ 여기에 Apps Script 웹 앱 배포 URL(.../exec)을 넣어주세요.
-    const API_URL = 'https://script.google.com/macros/s/AKfycby2atpQ0a7Nt7CvDx8Fzf40KkRXVN7pt9OyrY6vZ3-f_4xjDwvtX8myLlRCXqLMYcd5Eg/exec';
-
-    const state = {
-      notices: [],
-      books: [],
-      portals: []
-    };
-
-    const $ = (id) => document.getElementById(id);
-
-    function escapeHtml(str) {
-      return String(str || '')
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#39;');
-    }
-
-    function safeUrl(url) {
-      const s = String(url || '').trim();
-      if (/^https?:\/\//i.test(s)) return s;
-      return '';
-    }
-
-    function showError(msg) {
-      const el = $('globalError');
-      el.textContent = msg;
-      el.style.display = 'block';
-    }
-
-    // 탭 전환
-    document.querySelectorAll('.tab-btn').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const target = btn.dataset.tab;
-        document.querySelectorAll('.tab-btn').forEach((b) => b.classList.remove('active'));
-        document.querySelectorAll('.panel').forEach((p) => p.classList.remove('active'));
-        btn.classList.add('active');
-        $('tab-' + target).classList.add('active');
+      return jsonResponse_({
+        ok: true,
+        fileId: file.getId(),
+        fileName: file.getName(),
+        mimeType: mimeType,
+        fileUrl: file.getUrl()
       });
-    });
+    }
 
-    function fillCategories(selectEl, items, keyName) {
-      const set = new Set();
-      items.forEach((item) => {
-        const v = (item[keyName] || '').trim();
-        if (v) set.add(v);
+    // 2) 공지 / 장서 / 포털 행 추가
+    if (action === 'addNotice') {
+      const d = body.data || {};
+      appendByHeaders_(ss, '공지사항', {
+        '날짜': d.date || todayKst_(),
+        '제목': d.title || '',
+        '내용': d.content || '',
+        '고정여부': d.pinned || 'N',
+        '첨부파일명': d.fileName || '',
+        '첨부파일URL': d.fileUrl || '',
+        '파일타입': d.fileType || ''
       });
-      const current = selectEl.value;
-      selectEl.innerHTML = '<option value="">전체 분류</option>' +
-        Array.from(set).sort().map((v) => `<option value="${escapeHtml(v)}">${escapeHtml(v)}</option>`).join('');
-      selectEl.value = current;
+      return jsonResponse_({ ok: true });
     }
 
-    function renderNotices() {
-      const container = $('noticeList');
-      if (!state.notices.length) {
-        container.innerHTML = '<div class="empty">등록된 공지사항이 없습니다.</div>';
-        return;
-      }
-
-      const sorted = [...state.notices].sort((a, b) => {
-        const ap = /^(y|yes|true|고정|1)$/i.test(a['고정여부'] || '') ? 1 : 0;
-        const bp = /^(y|yes|true|고정|1)$/i.test(b['고정여부'] || '') ? 1 : 0;
-        if (ap !== bp) return bp - ap;
-        return String(b['날짜'] || '').localeCompare(String(a['날짜'] || ''));
+    if (action === 'addBook') {
+      const d = body.data || {};
+      appendByHeaders_(ss, '장서목록', {
+        '등록번호': d.regNo || '',
+        '도서명': d.title || '',
+        '저자': d.author || '',
+        '출판사': d.publisher || '',
+        '출판연도': d.year || '',
+        '분류': d.category || '',
+        '청구기호': d.callNo || '',
+        '대출상태': d.status || '대출가능',
+        '비고': d.note || '',
+        '첨부파일명': d.fileName || '',
+        '첨부파일URL': d.fileUrl || '',
+        '파일타입': d.fileType || ''
       });
-
-      container.innerHTML = sorted.map((n) => {
-        const isPinned = /^(y|yes|true|고정|1)$/i.test(n['고정여부'] || '');
-        return `
-          <article class="item">
-            <div class="item-title">
-              ${isPinned ? '<span class="badge badge-amber">고정</span>' : ''}
-              ${escapeHtml(n['제목'] || '(제목 없음)')}
-            </div>
-            <div class="item-meta">${escapeHtml(n['날짜'] || '')}</div>
-            <div class="item-desc">${escapeHtml(n['내용'] || '')}</div>
-          </article>
-        `;
-      }).join('');
+      return jsonResponse_({ ok: true });
     }
 
-    function renderBooks() {
-      const q = $('bookQuery').value.trim().toLowerCase();
-      const cat = $('bookCategory').value.trim();
-
-      const filtered = state.books.filter((b) => {
-        if (cat && (b['분류'] || '') !== cat) return false;
-        if (!q) return true;
-        const hay = [
-          b['도서명'], b['저자'], b['출판사'],
-          b['청구기호'], b['등록번호'], b['분류'], b['비고']
-        ].join(' ').toLowerCase();
-        return hay.includes(q);
+    if (action === 'addPortal') {
+      const d = body.data || {};
+      appendByHeaders_(ss, '포털정보', {
+        '분류': d.category || '',
+        '자료명': d.title || '',
+        '요약설명': d.summary || '',
+        'URL': d.url || '',
+        '제공기관': d.org || '',
+        '등록일': d.date || todayKst_(),
+        '첨부파일명': d.fileName || '',
+        '첨부파일URL': d.fileUrl || '',
+        '파일타입': d.fileType || ''
       });
-
-      $('bookCount').textContent = `검색 결과: ${filtered.length}권 (전체 ${state.books.length}권)`;
-
-      if (!filtered.length) {
-        $('bookList').innerHTML = '<div class="empty">일치하는 도서가 없습니다.</div>';
-        return;
-      }
-
-      $('bookList').innerHTML = filtered.map((b) => {
-        const status = b['대출상태'] || '';
-        const meta = [b['저자'], b['출판사'], b['출판연도']].filter(Boolean).join(' · ');
-        const callInfo = [b['청구기호'], b['등록번호']].filter(Boolean).join(' / ');
-        return `
-          <article class="item">
-            <div class="item-title">
-              ${b['분류'] ? `<span class="badge">${escapeHtml(b['분류'])}</span>` : ''}
-              ${status ? `<span class="badge ${status.includes('가능') ? '' : 'badge-amber'}">${escapeHtml(status)}</span>` : ''}
-              ${escapeHtml(b['도서명'] || '(도서명 없음)')}
-            </div>
-            <div class="item-meta">${escapeHtml(meta)}</div>
-            ${callInfo ? `<div class="item-meta">청구기호/등록번호: ${escapeHtml(callInfo)}</div>` : ''}
-            ${b['비고'] ? `<div class="item-desc">${escapeHtml(b['비고'])}</div>` : ''}
-          </article>
-        `;
-      }).join('');
+      return jsonResponse_({ ok: true });
     }
 
-    function renderPortals() {
-      const q = $('portalQuery').value.trim().toLowerCase();
-      const cat = $('portalCategory').value.trim();
-
-      const filtered = state.portals.filter((p) => {
-        if (cat && (p['분류'] || '') !== cat) return false;
-        if (!q) return true;
-        const hay = [
-          p['자료명'], p['요약설명'], p['제공기관'], p['분류']
-        ].join(' ').toLowerCase();
-        return hay.includes(q);
-      });
-
-      $('portalCount').textContent = `검색 결과: ${filtered.length}건 (전체 ${state.portals.length}건)`;
-
-      if (!filtered.length) {
-        $('portalList').innerHTML = '<div class="empty">일치하는 포털 정보가 없습니다.</div>';
-        return;
+    // 3) 장서 대출/반납 상태 변경
+    if (action === 'updateLoanStatus') {
+      const sheet = ss.getSheetByName('장서목록');
+      if (!sheet) return jsonResponse_({ ok: false, error: '장서목록 시트가 없습니다.' });
+      const values = sheet.getDataRange().getValues();
+      const headers = values[0].map(h => String(h).trim());
+      const regCol = headers.indexOf('등록번호');
+      const statusCol = headers.indexOf('대출상태');
+      if (regCol === -1 || statusCol === -1) {
+        return jsonResponse_({ ok: false, error: '등록번호 또는 대출상태 열이 없습니다.' });
       }
-
-      $('portalList').innerHTML = filtered.map((p) => {
-        const url = safeUrl(p['URL']);
-        const meta = [p['제공기관'], p['등록일']].filter(Boolean).join(' · ');
-        return `
-          <article class="item">
-            <div class="item-title">
-              ${p['분류'] ? `<span class="badge">${escapeHtml(p['분류'])}</span>` : ''}
-              ${escapeHtml(p['자료명'] || '(자료명 없음)')}
-            </div>
-            ${meta ? `<div class="item-meta">${escapeHtml(meta)}</div>` : ''}
-            ${p['요약설명'] ? `<div class="item-desc">${escapeHtml(p['요약설명'])}</div>` : ''}
-            ${url ? `<a class="link-btn" href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer">사이트 열기</a>` : ''}
-          </article>
-        `;
-      }).join('');
+      const targetReg = String(body.regNo || '').trim();
+      const newStatus = String(body.status || '').trim();
+      for (let i = 1; i < values.length; i++) {
+        if (String(values[i][regCol]).trim() === targetReg) {
+          sheet.getRange(i + 1, statusCol + 1).setValue(newStatus);
+          return jsonResponse_({ ok: true, updatedRow: i + 1 });
+        }
+      }
+      return jsonResponse_({ ok: false, error: '해당 등록번호를 찾지 못했습니다.' });
     }
 
-    async function loadData() {
-      if (!API_URL || API_URL.includes('여기에_APPS_SCRIPT')) {
-        $('statusBar').textContent = 'API 주소 설정 대기 중';
-        showError('index.html 상단의 API_URL에 Apps Script 웹 앱 URL을 입력해 주세요.');
-        return;
+    return jsonResponse_({ ok: false, error: '지원하지 않는 작업입니다.' });
+  } catch (err) {
+    return jsonResponse_({ ok: false, error: err.message || String(err) });
+  }
+}
+
+function appendByHeaders_(ss, sheetName, mapObj) {
+  const sheet = ss.getSheetByName(sheetName);
+  if (!sheet) throw new Error(sheetName + ' 시트가 없습니다.');
+  const lastCol = Math.max(sheet.getLastColumn(), 1);
+  const headers = sheet.getRange(1, 1, 1, lastCol).getValues()[0].map(h => String(h).trim());
+  const row = headers.map(h => (mapObj[h] !== undefined ? mapObj[h] : ''));
+  sheet.appendRow(row);
+}
+
+function readSheetAsObjects_(ss, sheetName) {
+  const sheet = ss.getSheetByName(sheetName);
+  if (!sheet) return [];
+  const values = sheet.getDataRange().getValues();
+  if (!values || values.length < 2) return [];
+  const headers = values[0].map(h => String(h).trim());
+  const rows = [];
+  for (let i = 1; i < values.length; i++) {
+    const row = values[i];
+    if (!row.some(cell => String(cell).trim() !== '')) continue;
+    const obj = {};
+    for (let j = 0; j < headers.length; j++) {
+      const key = headers[j];
+      if (!key) continue;
+      let val = row[j];
+      if (val instanceof Date) {
+        val = Utilities.formatDate(val, Session.getScriptTimeZone() || 'Asia/Seoul', 'yyyy-MM-dd');
+      } else {
+        val = val === null || val === undefined ? '' : String(val).trim();
       }
-
-      try {
-        const res = await fetch(API_URL, { method: 'GET', cache: 'no-store' });
-        if (!res.ok) throw new Error('서버 응답 오류 (' + res.status + ')');
-        const data = await res.json();
-        if (!data.ok) throw new Error(data.error || '데이터를 불러오지 못했습니다.');
-
-        state.notices = Array.isArray(data.notices) ? data.notices : [];
-        state.books = Array.isArray(data.books) ? data.books : [];
-        state.portals = Array.isArray(data.portals) ? data.portals : [];
-
-        fillCategories($('bookCategory'), state.books, '분류');
-        fillCategories($('portalCategory'), state.portals, '분류');
-
-        renderNotices();
-        renderBooks();
-        renderPortals();
-
-        $('statusBar').textContent = `연동 완료 · 공지 ${state.notices.length}건 / 장서 ${state.books.length}권 / 포털 ${state.portals.length}건`;
-      } catch (err) {
-        $('statusBar').textContent = '데이터 불러오기 실패';
-        showError('DB 연동 중 오류가 발생했습니다: ' + err.message);
-      }
+      obj[key] = val;
     }
+    rows.push(obj);
+  }
+  return rows;
+}
 
-    $('bookQuery').addEventListener('input', renderBooks);
-    $('bookCategory').addEventListener('change', renderBooks);
-    $('portalQuery').addEventListener('input', renderPortals);
-    $('portalCategory').addEventListener('change', renderPortals);
+function sanitizeFileName_(name) {
+  return String(name).replace(/[\\/:*?"<>|]/g, '_').slice(0, 120);
+}
 
-    loadData();
-  </script>
-</body>
-</html>
+function todayKst_() {
+  return Utilities.formatDate(new Date(), 'Asia/Seoul', 'yyyy-MM-dd');
+}
+
+function jsonResponse_(data) {
+  return ContentService
+    .createTextOutput(JSON.stringify(data))
+    .setMimeType(ContentService.MimeType.JSON);
+}
