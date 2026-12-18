@@ -17,67 +17,242 @@
       --border: #d9e2da;
       --radius: 12px;
     }
+
     * { box-sizing: border-box; }
+
     body {
       margin: 0;
-      font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+      font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif;
       background: var(--bg);
       color: var(--text);
       line-height: 1.55;
     }
-    .header { background: var(--green); color: #fff; padding: 18px 16px; }
-    .header-inner, main { max-width: 980px; margin: 0 auto; }
-    .header h1 { margin: 0; font-size: 1.4rem; }
-    .header p { margin: 4px 0 0; font-size: 0.9rem; opacity: 0.92; }
-    .tabs { position: sticky; top: 0; z-index: 10; background: #fff; border-bottom: 1px solid var(--border); }
+
+    .header {
+      background: var(--green);
+      color: #fff;
+      padding: 18px 16px;
+    }
+
+    .header-inner,
+    main {
+      max-width: 980px;
+      margin: 0 auto;
+    }
+
+    .header h1 {
+      margin: 0;
+      font-size: 1.4rem;
+      letter-spacing: -0.02em;
+    }
+
+    .header p {
+      margin: 4px 0 0;
+      font-size: 0.9rem;
+      opacity: 0.92;
+    }
+
+    .tabs {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      background: #fff;
+      border-bottom: 1px solid var(--border);
+    }
+
     .tabs-inner {
-      max-width: 980px; margin: 0 auto;
-      display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; padding: 10px 12px;
+      max-width: 980px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      padding: 10px 12px;
     }
+
     .tab-btn {
-      border: 1px solid var(--border); background: #fff; color: var(--text);
-      padding: 10px 6px; border-radius: 10px; font-size: 0.9rem; font-weight: 600; cursor: pointer;
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--text);
+      padding: 10px 6px;
+      border-radius: 10px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s, color 0.15s, border-color 0.15s;
     }
-    .tab-btn.active { background: var(--green); border-color: var(--green); color: #fff; }
-    main { padding: 16px 14px 48px; }
+
+    .tab-btn.active {
+      background: var(--green);
+      border-color: var(--green);
+      color: #fff;
+    }
+
+    main {
+      padding: 16px 14px 48px;
+    }
+
     .panel { display: none; }
     .panel.active { display: block; }
+
     .card {
-      background: var(--card); border: 1px solid var(--border); border-radius: var(--radius);
-      padding: 16px; margin-bottom: 14px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      margin-bottom: 14px;
     }
-    .card h2 { margin: 0 0 10px; font-size: 1.12rem; color: var(--green-dark); }
-    .status-bar { font-size: 0.85rem; color: var(--muted); margin-bottom: 10px; }
-    .row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
-    input, select, textarea, button {
-      font-family: inherit; font-size: 0.92rem; border-radius: 8px; border: 1px solid var(--border);
+
+    .card h2 {
+      margin: 0 0 10px;
+      font-size: 1.12rem;
+      color: var(--green-dark);
     }
-    input, select, textarea { padding: 9px 11px; background: #fff; color: var(--text); }
-    input { flex: 1 1 180px; }
-    textarea { width: 100%; min-height: 76px; }
+
+    .status-bar {
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-bottom: 10px;
+    }
+
+    .row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+
+    input,
+    select,
+    textarea,
+    button {
+      font-family: inherit;
+      font-size: 0.92rem;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+    }
+
+    input,
+    select,
+    textarea {
+      padding: 9px 11px;
+      background: #fff;
+      color: var(--text);
+    }
+
+    input {
+      flex: 1 1 180px;
+    }
+
+    textarea {
+      width: 100%;
+      min-height: 76px;
+    }
+
     .btn {
-      padding: 9px 14px; background: var(--green); color: #fff; border-color: var(--green);
-      font-weight: 600; cursor: pointer;
+      padding: 9px 14px;
+      background: var(--green);
+      color: #fff;
+      border-color: var(--green);
+      font-weight: 600;
+      cursor: pointer;
     }
-    .btn:hover { background: var(--green-dark); }
-    .btn-secondary { background: #fff; color: var(--text); }
-    .item-list { display: grid; gap: 10px; }
-    .item { border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; background: #fff; }
-    .item-title { font-weight: 700; margin-bottom: 4px; }
-    .item-meta { font-size: 0.85rem; color: var(--muted); margin-bottom: 6px; }
+
+    .btn:hover {
+      background: var(--green-dark);
+    }
+
+    .btn-secondary {
+      background: #fff;
+      color: var(--text);
+    }
+
+    .item-list {
+      display: grid;
+      gap: 10px;
+    }
+
+    .item {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+      background: #fff;
+    }
+
+    .item-title {
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    .item-meta {
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
     .badge {
-      display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 0.78rem;
-      font-weight: 600; background: var(--green-soft); color: var(--green-dark); margin-right: 6px;
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      background: var(--green-soft);
+      color: var(--green-dark);
+      margin-right: 6px;
     }
-    .badge-amber { background: #fef3c7; color: #92400e; }
+
+    .badge-amber {
+      background: #fef3c7;
+      color: #92400e;
+    }
+
     .link-btn {
-      display: inline-block; margin-top: 6px; margin-right: 6px; padding: 5px 10px;
-      border-radius: 8px; background: var(--green); color: #fff; text-decoration: none; font-size: 0.84rem;
+      display: inline-block;
+      margin-top: 6px;
+      margin-right: 6px;
+      padding: 5px 10px;
+      border-radius: 8px;
+      background: var(--green);
+      color: #fff;
+      text-decoration: none;
+      font-size: 0.84rem;
     }
-    .msg-ok { background: #ecfdf5; border: 1px solid #a7f3d0; color: #065f46; padding: 10px; border-radius: 8px; margin-bottom: 10px; }
-    .msg-err { background: #fef2f2; border: 1px solid #fecaca; color: #991b1b; padding: 10px; border-radius: 8px; margin-bottom: 10px; }
-    .empty { text-align: center; color: var(--muted); padding: 22px; }
-    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
+
+    .msg-ok {
+      background: #ecfdf5;
+      border: 1px solid #a7f3d0;
+      color: #065f46;
+      padding: 10px;
+      border-radius: 8px;
+      margin-bottom: 10px;
+    }
+
+    .msg-err {
+      background: #fef2f2;
+      border: 1px solid #fecaca;
+      color: #991b1b;
+      padding: 10px;
+      border-radius: 8px;
+      margin-bottom: 10px;
+    }
+
+    .empty {
+      text-align: center;
+      color: var(--muted);
+      padding: 22px;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 12px;
+    }
+
+    footer {
+      text-align: center;
+      font-size: 0.82rem;
+      color: var(--muted);
+      padding: 16px;
+    }
   </style>
 </head>
 <body>
@@ -88,7 +263,7 @@
     </div>
   </header>
 
-  <nav class="tabs">
+  <nav class="tabs" aria-label="주요 메뉴">
     <div class="tabs-inner">
       <button type="button" class="tab-btn active" data-tab="intro">소개·공지</button>
       <button type="button" class="tab-btn" data-tab="books">장서검색</button>
@@ -101,24 +276,28 @@
     <div id="globalMsg"></div>
     <div id="statusBar" class="status-bar">데이터를 불러오는 중입니다...</div>
 
-    <!-- 1. 소개·공지 -->
     <section id="tab-intro" class="panel active">
       <div class="card">
         <h2>도서관 소개</h2>
-        <p style="margin:0;">그림책·인문·교육 자료와 온라인 포털 정보를 누구나 자유롭게 확인하는 열린 도서관입니다.</p>
+        <p style="margin:0;">
+          그림책·인문·교육 자료와 온라인 포털 정보를 누구나 자유롭게 확인하는 열린 도서관입니다.
+          PC와 스마트폰에서 별도 설치 없이 바로 장서와 온라인 정보를 검색하실 수 있습니다.
+        </p>
       </div>
       <div class="card">
         <h2>공지사항</h2>
+        <div class="row">
+          <input id="noticeQuery" type="search" placeholder="공지 제목, 내용, 날짜 검색 (띄어쓰기 무관)" />
+        </div>
         <div id="noticeList" class="item-list"></div>
       </div>
     </section>
 
-    <!-- 2. 장서검색 -->
     <section id="tab-books" class="panel">
       <div class="card">
         <h2>장서검색</h2>
         <div class="row">
-          <input id="bookQuery" type="search" placeholder="도서명, 저자, 청구기호, 등록번호 검색" />
+          <input id="bookQuery" type="search" placeholder="도서명, 저자, 출판사, 청구기호, 등록번호 검색 (띄어쓰기 무관)" />
           <select id="bookCategory"><option value="">전체 분류</option></select>
         </div>
         <div id="bookCount" class="status-bar"></div>
@@ -126,12 +305,11 @@
       </div>
     </section>
 
-    <!-- 3. 포털정보 -->
     <section id="tab-portals" class="panel">
       <div class="card">
         <h2>포털정보</h2>
         <div class="row">
-          <input id="portalQuery" type="search" placeholder="자료명, 설명, 제공기관 검색" />
+          <input id="portalQuery" type="search" placeholder="자료명, 요약설명, 제공기관 검색 (띄어쓰기 무관)" />
           <select id="portalCategory"><option value="">전체 분류</option></select>
         </div>
         <div id="portalCount" class="status-bar"></div>
@@ -139,7 +317,6 @@
       </div>
     </section>
 
-    <!-- 4. 사서전용 (PIN 인증 후 이용) -->
     <section id="tab-staff" class="panel">
       <div class="card">
         <h2>사서 인증</h2>
@@ -202,18 +379,41 @@
     </section>
   </main>
 
+  <footer>© 기똥찬플랫폼도서관</footer>
+
   <script>
+    // ▼ 여기에 Apps Script 웹 앱 배포 URL(.../exec)을 넣어주세요.
     const API_URL = 'https://script.google.com/macros/s/AKfycbwdk92TPfasSlMWW6qaU-KwJZgGTWkiv6QSxIhOtgcoQWkuGXi_LLCzKurkJl-yXqYfQw/exec';
+
     const state = { notices: [], books: [], portals: [], lastFile: null };
     const $ = (id) => document.getElementById(id);
 
-    function esc(s) {
-      return String(s || '').replace(/[&<>"']/g, (m) => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+    function normalizeSearch(str) {
+      return String(str || '').replace(/\s+/g, '').toLowerCase();
     }
+
+    function matchesQuery(query, fields) {
+      const q = normalizeSearch(query);
+      if (!q) return true;
+      const hay = normalizeSearch((fields || []).join(' '));
+      return hay.includes(q);
+    }
+
+    function esc(s) {
+      return String(s || '').replace(/[&<>"']/g, (m) => ({
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#39;'
+      }[m]));
+    }
+
     function safeUrl(u) {
       const s = String(u || '').trim();
       return /^https?:\/\//i.test(s) ? s : '';
     }
+
     function showMsg(text, isErr) {
       $('globalMsg').innerHTML = `<div class="${isErr ? 'msg-err' : 'msg-ok'}">${esc(text)}</div>`;
     }
@@ -242,32 +442,52 @@
     }
 
     function renderAll() {
-      $('noticeList').innerHTML = state.notices.length ? state.notices.map((n) => `
+      const nq = $('noticeQuery').value;
+      const notices = [...state.notices]
+        .sort((a, b) => {
+          const ap = /^(y|yes|true|고정|1)$/i.test(a['고정여부'] || '') ? 1 : 0;
+          const bp = /^(y|yes|true|고정|1)$/i.test(b['고정여부'] || '') ? 1 : 0;
+          if (ap !== bp) return bp - ap;
+          return String(b['날짜'] || '').localeCompare(String(a['날짜'] || ''));
+        })
+        .filter((n) => matchesQuery(nq, [n['제목'], n['내용'], n['날짜'], n['첨부파일명']]));
+
+      $('noticeList').innerHTML = notices.length ? notices.map((n) => `
         <article class="item">
-          <div class="item-title">${/^(y|yes|true|고정|1)$/i.test(n['고정여부']||'') ? '<span class="badge badge-amber">고정</span>' : ''}${esc(n['제목'])}</div>
+          <div class="item-title">${/^(y|yes|true|고정|1)$/i.test(n['고정여부'] || '') ? '<span class="badge badge-amber">고정</span>' : ''}${esc(n['제목'])}</div>
           <div class="item-meta">${esc(n['날짜'])}</div>
           <div>${esc(n['내용'])}</div>
           ${fileLinkHtml(n)}
-        </article>`).join('') : '<div class="empty">공지사항이 없습니다.</div>';
+        </article>`).join('') : '<div class="empty">일치하는 공지사항이 없습니다.</div>';
 
-      const bq = $('bookQuery').value.trim().toLowerCase();
+      const bq = $('bookQuery').value;
       const bc = $('bookCategory').value.trim();
-      const books = state.books.filter((b) => (!bc || b['분류'] === bc) && (!bq || [b['도서명'],b['저자'],b['청구기호'],b['등록번호'],b['분류']].join(' ').toLowerCase().includes(bq)));
+      const books = state.books.filter((b) =>
+        (!bc || (b['분류'] || '').trim() === bc) &&
+        matchesQuery(bq, [
+          b['도서명'], b['저자'], b['출판사'], b['출판연도'],
+          b['청구기호'], b['등록번호'], b['분류'], b['대출상태'], b['비고']
+        ])
+      );
       $('bookCount').textContent = `검색 결과: ${books.length}권 / 전체 ${state.books.length}권`;
       $('bookList').innerHTML = books.length ? books.map((b) => `
         <article class="item">
           <div class="item-title">
             ${b['분류'] ? `<span class="badge">${esc(b['분류'])}</span>` : ''}
-            <span class="badge ${(b['대출상태']||'').includes('가능') ? '' : 'badge-amber'}">${esc(b['대출상태']||'확인필요')}</span>
+            <span class="badge ${(b['대출상태'] || '').includes('가능') ? '' : 'badge-amber'}">${esc(b['대출상태'] || '확인필요')}</span>
             ${esc(b['도서명'])}
           </div>
-          <div class="item-meta">${esc([b['저자'], b['출판사'], b['청구기호'], b['등록번호']].filter(Boolean).join(' · '))}</div>
+          <div class="item-meta">${esc([b['저자'], b['출판사'], b['출판연도'], b['청구기호'], b['등록번호']].filter(Boolean).join(' · '))}</div>
+          ${b['비고'] ? `<div>${esc(b['비고'])}</div>` : ''}
           ${fileLinkHtml(b)}
         </article>`).join('') : '<div class="empty">일치하는 도서가 없습니다.</div>';
 
-      const pq = $('portalQuery').value.trim().toLowerCase();
+      const pq = $('portalQuery').value;
       const pc = $('portalCategory').value.trim();
-      const portals = state.portals.filter((p) => (!pc || p['분류'] === pc) && (!pq || [p['자료명'],p['요약설명'],p['제공기관'],p['분류']].join(' ').toLowerCase().includes(pq)));
+      const portals = state.portals.filter((p) =>
+        (!pc || (p['분류'] || '').trim() === pc) &&
+        matchesQuery(pq, [p['자료명'], p['요약설명'], p['제공기관'], p['분류'], p['등록일']])
+      );
       $('portalCount').textContent = `검색 결과: ${portals.length}건 / 전체 ${state.portals.length}건`;
       $('portalList').innerHTML = portals.length ? portals.map((p) => {
         const u = safeUrl(p['URL']);
@@ -279,10 +499,16 @@
             ${u ? `<a class="link-btn" href="${esc(u)}" target="_blank" rel="noopener noreferrer">사이트 열기</a>` : ''}
             ${fileLinkHtml(p)}
           </article>`;
-      }).join('') : '<div class="empty">포털정보가 없습니다.</div>';
+      }).join('') : '<div class="empty">일치하는 포털정보가 없습니다.</div>';
     }
 
     async function loadData() {
+      if (!API_URL || API_URL.includes('여기에_APPS_SCRIPT')) {
+        $('statusBar').textContent = 'API 주소 설정 대기 중';
+        showMsg('index.html 상단의 API_URL에 Apps Script 웹 앱 URL을 입력해 주세요.', true);
+        return;
+      }
+
       try {
         const res = await fetch(API_URL, { cache: 'no-store' });
         const data = await res.json();
@@ -327,6 +553,7 @@
       $('staffWorkspace').style.display = 'block';
       showMsg('사서 작업 영역이 열렸습니다. 실제 반영 여부는 저장 시 PIN 검증으로 확인됩니다.', false);
     };
+
     $('lockBtn').onclick = () => {
       $('staffPin').value = '';
       $('staffWorkspace').style.display = 'none';
@@ -377,9 +604,15 @@
         await postStaff({
           action: 'addBook',
           data: {
-            regNo: $('bRegNo').value, title: $('bTitle').value, author: $('bAuthor').value,
-            category: $('bCategory').value, callNo: $('bCallNo').value, status: $('bStatus').value,
-            fileName: state.lastFile?.fileName || '', fileUrl: state.lastFile?.fileUrl || '', fileType: state.lastFile?.mimeType || ''
+            regNo: $('bRegNo').value,
+            title: $('bTitle').value,
+            author: $('bAuthor').value,
+            category: $('bCategory').value,
+            callNo: $('bCallNo').value,
+            status: $('bStatus').value,
+            fileName: state.lastFile?.fileName || '',
+            fileUrl: state.lastFile?.fileUrl || '',
+            fileType: state.lastFile?.mimeType || ''
           }
         });
         showMsg('장서가 등록되었습니다.', false);
@@ -392,9 +625,14 @@
         await postStaff({
           action: 'addPortal',
           data: {
-            category: $('pCategory').value, title: $('pTitle').value, org: $('pOrg').value,
-            url: $('pUrl').value, summary: $('pSummary').value,
-            fileName: state.lastFile?.fileName || '', fileUrl: state.lastFile?.fileUrl || '', fileType: state.lastFile?.mimeType || ''
+            category: $('pCategory').value,
+            title: $('pTitle').value,
+            org: $('pOrg').value,
+            url: $('pUrl').value,
+            summary: $('pSummary').value,
+            fileName: state.lastFile?.fileName || '',
+            fileUrl: state.lastFile?.fileUrl || '',
+            fileType: state.lastFile?.mimeType || ''
           }
         });
         showMsg('포털정보가 등록되었습니다.', false);
@@ -414,7 +652,12 @@
       } catch (e) { showMsg(e.message, true); }
     };
 
-    ['bookQuery', 'bookCategory', 'portalQuery', 'portalCategory'].forEach((id) => $(id).addEventListener('input', renderAll));
+    ['noticeQuery', 'bookQuery', 'bookCategory', 'portalQuery', 'portalCategory'].forEach((id) => {
+      const el = $(id);
+      el.addEventListener('input', renderAll);
+      el.addEventListener('change', renderAll);
+    });
+
     loadData();
   </script>
 </body>
