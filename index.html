@@ -3,698 +3,360 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>기똥찬플랫폼도서관</title>
+  <title>기똥찬플랫폼도서관 포털</title>
   <style>
     :root {
-      --green: #1b5e37;
-      --green-dark: #134427;
-      --green-soft: #eaf3ed;
-      --amber: #d97706;
-      --bg: #f4f6f2;
+      --bg: #f6f7f9;
       --card: #ffffff;
       --text: #1f2937;
       --muted: #6b7280;
-      --border: #d9e2da;
-      --radius: 12px;
+      --line: #e5e7eb;
+      --accent: #1d4ed8;
+      --accent-soft: #eff6ff;
+      --danger-bg: #fef2f2;
+      --danger-text: #991b1b;
     }
-
     * { box-sizing: border-box; }
-
     body {
       margin: 0;
-      font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif;
+      font-family: "Pretendard", "Malgun Gothic", system-ui, sans-serif;
       background: var(--bg);
       color: var(--text);
-      line-height: 1.55;
+      line-height: 1.5;
     }
-
-    .header {
-      background: var(--green);
-      color: #fff;
-      padding: 18px 16px;
-    }
-
-    .header-inner,
-    main {
-      max-width: 980px;
-      margin: 0 auto;
-    }
-
-    .header h1 {
-      margin: 0;
-      font-size: 1.4rem;
-      letter-spacing: -0.02em;
-    }
-
-    .header p {
-      margin: 4px 0 0;
-      font-size: 0.9rem;
-      opacity: 0.92;
-    }
-
-    .tabs {
-      position: sticky;
-      top: 0;
-      z-index: 10;
-      background: #fff;
-      border-bottom: 1px solid var(--border);
-    }
-
-    .tabs-inner {
-      max-width: 980px;
-      margin: 0 auto;
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 6px;
-      padding: 10px 12px;
-    }
-
-    .tab-btn {
-      border: 1px solid var(--border);
-      background: #fff;
-      color: var(--text);
-      padding: 10px 6px;
-      border-radius: 10px;
-      font-size: 0.9rem;
-      font-weight: 600;
-      cursor: pointer;
-      transition: background 0.15s, color 0.15s, border-color 0.15s;
-    }
-
-    .tab-btn.active {
-      background: var(--green);
-      border-color: var(--green);
-      color: #fff;
-    }
-
-    main {
-      padding: 16px 14px 48px;
-    }
-
-    .panel { display: none; }
-    .panel.active { display: block; }
-
-    .card {
+    header {
       background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 16px;
+      border-bottom: 1px solid var(--line);
+      padding: 20px 16px;
+    }
+    .wrap { max-width: 1040px; margin: 0 auto; }
+    h1 { margin: 0 0 6px; font-size: 1.4rem; }
+    .sub { margin: 0; color: var(--muted); font-size: 0.92rem; }
+    main { padding: 20px 16px 48px; }
+    .toolbar {
+      display: grid;
+      grid-template-columns: 1fr 180px 180px auto;
+      gap: 10px;
       margin-bottom: 14px;
     }
-
-    .card h2 {
-      margin: 0 0 10px;
-      font-size: 1.12rem;
-      color: var(--green-dark);
+    input, select, button {
+      height: 42px;
+      padding: 0 12px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--card);
+      color: var(--text);
+      font-size: 0.95rem;
     }
-
-    .status-bar {
-      font-size: 0.85rem;
-      color: var(--muted);
-      margin-bottom: 10px;
-    }
-
-    .row {
-      display: flex;
-      gap: 8px;
-      flex-wrap: wrap;
-      margin-bottom: 10px;
-    }
-
-    input,
-    select,
-    textarea,
     button {
-      font-family: inherit;
-      font-size: 0.92rem;
-      border-radius: 8px;
-      border: 1px solid var(--border);
-    }
-
-    input,
-    select,
-    textarea {
-      padding: 9px 11px;
-      background: #fff;
-      color: var(--text);
-    }
-
-    input {
-      flex: 1 1 180px;
-    }
-
-    textarea {
-      width: 100%;
-      min-height: 76px;
-    }
-
-    .btn {
-      padding: 9px 14px;
-      background: var(--green);
+      background: var(--accent);
       color: #fff;
-      border-color: var(--green);
-      font-weight: 600;
+      border-color: var(--accent);
       cursor: pointer;
-    }
-
-    .btn:hover {
-      background: var(--green-dark);
-    }
-
-    .btn-secondary {
-      background: #fff;
-      color: var(--text);
-    }
-
-    .item-list {
-      display: grid;
-      gap: 10px;
-    }
-
-    .item {
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 12px 14px;
-      background: #fff;
-    }
-
-    .item-title {
-      font-weight: 700;
-      margin-bottom: 4px;
-    }
-
-    .item-meta {
-      font-size: 0.85rem;
-      color: var(--muted);
-      margin-bottom: 6px;
-    }
-
-    .badge {
-      display: inline-block;
-      padding: 2px 8px;
-      border-radius: 999px;
-      font-size: 0.78rem;
       font-weight: 600;
-      background: var(--green-soft);
-      color: var(--green-dark);
-      margin-right: 6px;
     }
-
-    .badge-amber {
-      background: #fef3c7;
-      color: #92400e;
+    button.secondary {
+      background: var(--card);
+      color: var(--text);
+      border-color: var(--line);
     }
-
-    .link-btn {
-      display: inline-block;
-      margin-top: 6px;
-      margin-right: 6px;
-      padding: 5px 10px;
+    .status {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      background: var(--card);
+      border: 1px solid var(--line);
       border-radius: 8px;
-      background: var(--green);
-      color: #fff;
-      text-decoration: none;
-      font-size: 0.84rem;
-    }
-
-    .msg-ok {
-      background: #ecfdf5;
-      border: 1px solid #a7f3d0;
-      color: #065f46;
-      padding: 10px;
-      border-radius: 8px;
-      margin-bottom: 10px;
-    }
-
-    .msg-err {
-      background: #fef2f2;
-      border: 1px solid #fecaca;
-      color: #991b1b;
-      padding: 10px;
-      border-radius: 8px;
-      margin-bottom: 10px;
-    }
-
-    .empty {
-      text-align: center;
+      padding: 10px 14px;
+      margin-bottom: 16px;
+      font-size: 0.9rem;
       color: var(--muted);
-      padding: 22px;
     }
-
-    .grid-2 {
+    .msg {
+      padding: 12px 14px;
+      border-radius: 8px;
+      margin-bottom: 16px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      display: none;
+    }
+    .msg.error { background: var(--danger-bg); color: var(--danger-text); }
+    .section { margin-bottom: 28px; }
+    .section-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 10px;
+    }
+    .section-head h2 { margin: 0; font-size: 1.12rem; }
+    .count { color: var(--muted); font-size: 0.88rem; }
+    .grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
       gap: 12px;
     }
-
+    .card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .badge {
+      display: inline-block;
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-size: 0.78rem;
+      padding: 2px 8px;
+      border-radius: 999px;
+      margin-right: 6px;
+      font-weight: 600;
+    }
+    .item-title { font-weight: 700; font-size: 1rem; }
+    .item-meta { color: var(--muted); font-size: 0.85rem; }
+    .link-btn {
+      margin-top: 6px;
+      align-self: flex-start;
+      text-decoration: none;
+      color: var(--accent);
+      font-size: 0.88rem;
+      font-weight: 600;
+    }
+    .empty {
+      background: var(--card);
+      border: 1px dashed var(--line);
+      border-radius: 10px;
+      padding: 24px;
+      text-align: center;
+      color: var(--muted);
+    }
     footer {
       text-align: center;
-      font-size: 0.82rem;
       color: var(--muted);
-      padding: 16px;
+      font-size: 0.85rem;
+      padding: 24px 16px 36px;
+    }
+    @media (max-width: 760px) {
+      .toolbar { grid-template-columns: 1fr; }
     }
   </style>
 </head>
 <body>
-  <header class="header">
-    <div class="header-inner">
-      <h1>기똥찬플랫폼도서관</h1>
-      <p>방문객은 회원가입 없이 공지·장서검색·포털정보를 이용합니다.</p>
+  <header>
+    <div class="wrap">
+      <h1>기똥찬플랫폼도서관 포털</h1>
+      <p class="sub">공지사항 · 장서 검색 · 포털 링크 통합 조회</p>
     </div>
   </header>
 
-  <nav class="tabs" aria-label="주요 메뉴">
-    <div class="tabs-inner">
-      <button type="button" class="tab-btn active" data-tab="intro">소개·공지</button>
-      <button type="button" class="tab-btn" data-tab="books">장서검색</button>
-      <button type="button" class="tab-btn" data-tab="portals">포털정보</button>
-      <button type="button" class="tab-btn" data-tab="staff">사서전용</button>
+  <main class="wrap">
+    <div class="toolbar">
+      <input id="searchInput" type="search" placeholder="제목, 저자, 분류, 요약 검색..." />
+      <select id="bookCategory">
+        <option value="">장서 전체 분류</option>
+      </select>
+      <select id="portalCategory">
+        <option value="">포털 전체 분류</option>
+      </select>
+      <button id="reloadBtn" type="button">새로고침</button>
     </div>
-  </nav>
 
-  <main>
-    <div id="globalMsg"></div>
-    <div id="statusBar" class="status-bar">데이터를 불러오는 중입니다...</div>
+    <div class="status">
+      <span id="statusBar">API 주소 확인 중...</span>
+      <button id="resetBtn" class="secondary" type="button" style="height:32px;padding:0 10px;">필터 초기화</button>
+    </div>
 
-    <section id="tab-intro" class="panel active">
-      <div class="card">
-        <h2>도서관 소개</h2>
-        <p style="margin:0;">
-          그림책·인문·교육 자료와 온라인 포털 정보를 누구나 자유롭게 확인하는 열린 도서관입니다.
-          PC와 스마트폰에서 별도 설치 없이 바로 장서와 온라인 정보를 검색하실 수 있습니다.
-        </p>
-      </div>
-      <div class="card">
+    <div id="msgBox" class="msg"></div>
+
+    <section class="section">
+      <div class="section-head">
         <h2>공지사항</h2>
-        <div class="row">
-          <input id="noticeQuery" type="search" placeholder="공지 제목, 내용, 날짜 검색 (띄어쓰기 무관)" />
-        </div>
-        <div id="noticeList" class="item-list"></div>
+        <span id="noticeCount" class="count">0건</span>
       </div>
+      <div id="noticeList" class="grid"></div>
     </section>
 
-    <section id="tab-books" class="panel">
-      <div class="card">
-        <h2>장서검색</h2>
-        <div class="row">
-          <input id="bookQuery" type="search" placeholder="도서명, 저자, 출판사, 청구기호, 등록번호 검색 (띄어쓰기 무관)" />
-          <select id="bookCategory"><option value="">전체 분류</option></select>
-        </div>
-        <div id="bookCount" class="status-bar"></div>
-        <div id="bookList" class="item-list"></div>
+    <section class="section">
+      <div class="section-head">
+        <h2>장서 목록</h2>
+        <span id="bookCount" class="count">0건</span>
       </div>
+      <div id="bookList" class="grid"></div>
     </section>
 
-    <section id="tab-portals" class="panel">
-      <div class="card">
-        <h2>포털정보</h2>
-        <div class="row">
-          <input id="portalQuery" type="search" placeholder="자료명, 요약설명, 제공기관 검색 (띄어쓰기 무관)" />
-          <select id="portalCategory"><option value="">전체 분류</option></select>
-        </div>
-        <div id="portalCount" class="status-bar"></div>
-        <div id="portalList" class="item-list"></div>
+    <section class="section">
+      <div class="section-head">
+        <h2>포털 모음</h2>
+        <span id="portalCount" class="count">0건</span>
       </div>
-    </section>
-
-    <section id="tab-staff" class="panel">
-      <div class="card">
-        <h2>사서 인증</h2>
-        <div class="row">
-          <input id="staffPin" type="password" placeholder="사서 PIN 입력" />
-          <button type="button" class="btn" id="unlockBtn">인증</button>
-          <button type="button" class="btn btn-secondary" id="lockBtn">잠금</button>
-        </div>
-        <div class="status-bar">인증된 사서만 공지·장서·포털 등록, 대출/반납 변경, 파일 업로드를 실행할 수 있습니다.</div>
-      </div>
-
-      <div id="staffWorkspace" style="display:none;">
-        <div class="card">
-          <h2>공통 파일 업로드 (워드·이미지·PDF·모든 형식)</h2>
-          <div class="row">
-            <input id="uploadFileInput" type="file" accept="*/*" />
-            <button type="button" class="btn" id="uploadBtn">드라이브에 업로드</button>
-          </div>
-          <div id="uploadResult" class="status-bar">업로드 후 아래 등록 폼에 파일 정보가 자동 입력됩니다.</div>
-        </div>
-
-        <div class="grid-2">
-          <div class="card">
-            <h2>공지 등록</h2>
-            <div class="row"><input id="nTitle" placeholder="제목" /></div>
-            <div class="row"><input id="nPinned" placeholder="고정여부 (Y/N)" value="N" /></div>
-            <div class="row"><textarea id="nContent" placeholder="공지 내용"></textarea></div>
-            <button type="button" class="btn" id="addNoticeBtn">공지 저장</button>
-          </div>
-
-          <div class="card">
-            <h2>장서 등록</h2>
-            <div class="row"><input id="bRegNo" placeholder="등록번호" /><input id="bTitle" placeholder="도서명" /></div>
-            <div class="row"><input id="bAuthor" placeholder="저자" /><input id="bCategory" placeholder="분류" /></div>
-            <div class="row"><input id="bCallNo" placeholder="청구기호" /><input id="bStatus" value="대출가능" placeholder="대출상태" /></div>
-            <button type="button" class="btn" id="addBookBtn">장서 저장</button>
-          </div>
-
-          <div class="card">
-            <h2>포털정보 등록</h2>
-            <div class="row"><input id="pCategory" placeholder="분류" /><input id="pTitle" placeholder="자료명" /></div>
-            <div class="row"><input id="pOrg" placeholder="제공기관" /><input id="pUrl" placeholder="URL (https://...)" /></div>
-            <div class="row"><textarea id="pSummary" placeholder="요약설명"></textarea></div>
-            <button type="button" class="btn" id="addPortalBtn">포털정보 저장</button>
-          </div>
-
-          <div class="card">
-            <h2>대출 / 반납 처리</h2>
-            <div class="row">
-              <input id="loanRegNo" placeholder="등록번호" />
-              <select id="loanStatus">
-                <option value="대출가능">대출가능</option>
-                <option value="대출중">대출중</option>
-              </select>
-              <button type="button" class="btn" id="updateLoanBtn">상태 변경</button>
-            </div>
-          </div>
-        </div>
-      </div>
+      <div id="portalList" class="grid"></div>
     </section>
   </main>
 
   <footer>© 기똥찬플랫폼도서관</footer>
 
   <script>
-    // ▼ 여기에 Apps Script 웹 앱 배포 URL(.../exec)을 넣어주세요.
-    const API_URL = 'https://script.google.com/macros/s/AKfycbzhAHoccStZTZ-Wfh9TLwAaJtrVUbDsrqWXTflx1cOuwTj1h-MpBwnzV8PQSGK46dRZpQ/exec';
+    // ▼ 여기 딱 한 곳만 실제 배포된 Apps Script 웹 앱 URL(.../exec)로 교체하세요.
+    const API_URL = 'https://script.google.com/macros/s/AKfycbyYOgLK_DLt4gRzIf6Z6WR_smvOZ2DHfKeJT_2yah6ZwmtTj7fxq-fmTEdExkMp0XxuYA/exec';
+    const PLACEHOLDER_TOKEN = 'https://script.google.com/macros/s/AKfycbyYOgLK_DLt4gRzIf6Z6WR_smvOZ2DHfKeJT_2yah6ZwmtTj7fxq-fmTEdExkMp0XxuYA/exec';
 
-    const state = { notices: [], books: [], portals: [], lastFile: null };
+    const state = { notices: [], books: [], portals: [] };
     const $ = (id) => document.getElementById(id);
 
-    function normalizeSearch(str) {
-      return String(str ?? '')
+    function esc(v) {
+      return String(v ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function norm(v) {
+      return String(v ?? '')
         .normalize('NFKC')
         .replace(/[\s\u200B-\u200D\uFEFF]+/g, '')
         .toLowerCase();
     }
 
-    function collectRecordText(record) {
-      if (!record || typeof record !== 'object') return String(record ?? '');
-      return Object.entries(record)
-        .map(([k, v]) => `${k} ${v ?? ''}`)
-        .join(' ');
-    }
-
-    function matchesQuery(query, record) {
-      const q = normalizeSearch(query);
-      if (!q) return true;
-      const hay = normalizeSearch(collectRecordText(record));
-      return hay.includes(q);
-    }
-
-    function esc(s) {
-      return String(s ?? '').replace(/[&<>"']/g, (m) => ({
-        '&': '&amp;',
-        '<': '&lt;',
-        '>': '&gt;',
-        '"': '&quot;',
-        "'": '&#39;'
-      }[m]));
-    }
-
-    function safeUrl(u) {
-      const s = String(u ?? '').trim();
-      return /^https?:\/\//i.test(s) ? s : '';
-    }
-
-    function showMsg(text, isErr) {
-      $('globalMsg').innerHTML = `<div class="${isErr ? 'msg-err' : 'msg-ok'}">${esc(text)}</div>`;
-    }
-
     function pickField(obj, keys) {
+      if (!obj || typeof obj !== 'object') return '';
       for (const k of keys) {
-        if (obj && obj[k] !== undefined && String(obj[k]).trim() !== '') {
+        if (obj[k] !== undefined && obj[k] !== null && String(obj[k]).trim() !== '') {
           return String(obj[k]).trim();
         }
       }
       return '';
     }
 
-    document.querySelectorAll('.tab-btn').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const t = btn.dataset.tab;
-        document.querySelectorAll('.tab-btn').forEach((b) => b.classList.toggle('active', b.dataset.tab === t));
-        document.querySelectorAll('.panel').forEach((p) => p.classList.toggle('active', p.id === 'tab-' + t));
-      });
-    });
+    function showMsg(text, isError = false) {
+      const box = $('msgBox');
+      if (!text) {
+        box.style.display = 'none';
+        box.textContent = '';
+        return;
+      }
+      box.textContent = text;
+      box.className = isError ? 'msg error' : 'msg';
+      box.style.display = 'block';
+    }
+
+    function matchesQuery(record, query) {
+      const q = norm(query);
+      if (!q) return true;
+      const hay = Object.entries(record || {})
+        .map(([k, v]) => `${k} ${v ?? ''}`)
+        .join(' ');
+      return norm(hay).includes(q);
+    }
 
     function fillCat(selectEl, items) {
-      const set = new Set(items.map((x) => pickField(x, ['분류', 'category'])).filter(Boolean));
       const prev = selectEl.value;
-      selectEl.innerHTML = '<option value="">전체 분류</option>' +
-        Array.from(set).sort().map((v) => `<option value="${esc(v)}">${esc(v)}</option>`).join('');
-      selectEl.value = prev;
+      const cats = Array.from(new Set(
+        (items || [])
+          .map(r => pickField(r, ['분류', '카테고리', 'category', '주제']))
+          .filter(Boolean)
+      )).sort((a, b) => a.localeCompare(b, 'ko'));
+
+      const firstLabel = selectEl.id === 'bookCategory' ? '장서 전체 분류' : '포털 전체 분류';
+      selectEl.innerHTML = `<option value="">${firstLabel}</option>` +
+        cats.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('');
+      if (cats.includes(prev)) selectEl.value = prev;
     }
 
-    function fileLinkHtml(item) {
-      const url = safeUrl(pickField(item, ['첨부파일URL', 'fileUrl']));
-      if (!url) return '';
-      const label = pickField(item, ['첨부파일명', 'fileName']) || '첨부파일 열기';
-      return `<a class="link-btn" href="${esc(url)}" target="_blank" rel="noopener noreferrer">파일: ${esc(label)}</a>`;
-    }
+    function renderCards(containerId, countId, items, emptyText) {
+      const list = $(containerId);
+      $(countId).textContent = `${items.length}건`;
 
-    function renderAll() {
-      const nq = $('noticeQuery').value;
-      const notices = [...state.notices]
-        .sort((a, b) => {
-          const ap = /^(y|yes|true|고정|1)$/i.test(pickField(a, ['고정여부', 'pinned'])) ? 1 : 0;
-          const bp = /^(y|yes|true|고정|1)$/i.test(pickField(b, ['고정여부', 'pinned'])) ? 1 : 0;
-          if (ap !== bp) return bp - ap;
-          return pickField(b, ['날짜', 'date']).localeCompare(pickField(a, ['날짜', 'date']));
-        })
-        .filter((n) => matchesQuery(nq, n));
-
-      $('noticeList').innerHTML = notices.length ? notices.map((n) => {
-        const pinned = /^(y|yes|true|고정|1)$/i.test(pickField(n, ['고정여부', 'pinned']));
-        return `
-          <article class="item">
-            <div class="item-title">${pinned ? '<span class="badge badge-amber">고정</span>' : ''}${esc(pickField(n, ['제목', 'title']))}</div>
-            <div class="item-meta">${esc(pickField(n, ['날짜', 'date']))}</div>
-            <div>${esc(pickField(n, ['내용', 'content']))}</div>
-            ${fileLinkHtml(n)}
-          </article>`;
-      }).join('') : '<div class="empty">일치하는 공지사항이 없습니다.</div>';
-
-      const bq = $('bookQuery').value;
-      const bc = normalizeSearch($('bookCategory').value);
-      const books = state.books.filter((b) => {
-        const cat = normalizeSearch(pickField(b, ['분류', 'category']));
-        return (!bc || cat === bc) && matchesQuery(bq, b);
-      });
-      $('bookCount').textContent = `검색 결과: ${books.length}권 / 전체 ${state.books.length}권`;
-      $('bookList').innerHTML = books.length ? books.map((b) => {
-        const cat = pickField(b, ['분류', 'category']);
-        const status = pickField(b, ['대출상태', 'status']) || '확인필요';
-        const title = pickField(b, ['도서명', 'title']);
-        const meta = [
-          pickField(b, ['저자', 'author']),
-          pickField(b, ['출판사', 'publisher']),
-          pickField(b, ['출판연도', 'year']),
-          pickField(b, ['청구기호', 'callNo']),
-          pickField(b, ['등록번호', 'regNo'])
-        ].filter(Boolean).join(' · ');
-        const note = pickField(b, ['비고', 'note']);
-        return `
-          <article class="item">
-            <div class="item-title">
-              ${cat ? `<span class="badge">${esc(cat)}</span>` : ''}
-              <span class="badge ${status.includes('가능') ? '' : 'badge-amber'}">${esc(status)}</span>
-              ${esc(title)}
-            </div>
-            <div class="item-meta">${esc(meta)}</div>
-            ${note ? `<div>${esc(note)}</div>` : ''}
-            ${fileLinkHtml(b)}
-          </article>`;
-      }).join('') : '<div class="empty">일치하는 도서가 없습니다.</div>';
-
-      const pq = $('portalQuery').value;
-      const pc = normalizeSearch($('portalCategory').value);
-      const portals = state.portals.filter((p) => {
-        const cat = normalizeSearch(pickField(p, ['분류', 'category']));
-        return (!pc || cat === pc) && matchesQuery(pq, p);
-      });
-      $('portalCount').textContent = `검색 결과: ${portals.length}건 / 전체 ${state.portals.length}건`;
-      $('portalList').innerHTML = portals.length ? portals.map((p) => {
-        const u = safeUrl(pickField(p, ['URL', 'url']));
-        const cat = pickField(p, ['분류', 'category']);
-        const title = pickField(p, ['자료명', 'title']);
-        const meta = [pickField(p, ['제공기관', 'org']), pickField(p, ['등록일', 'date'])].filter(Boolean).join(' · ');
-        return `
-          <article class="item">
-            <div class="item-title">${cat ? `<span class="badge">${esc(cat)}</span>` : ''}${esc(title)}</div>
-            <div class="item-meta">${esc(meta)}</div>
-            <div>${esc(pickField(p, ['요약설명', 'summary']))}</div>
-            ${u ? `<a class="link-btn" href="${esc(u)}" target="_blank" rel="noopener noreferrer">사이트 열기</a>` : ''}
-            ${fileLinkHtml(p)}
-          </article>`;
-      }).join('') : '<div class="empty">일치하는 포털정보가 없습니다.</div>';
-    }
-
-    async function loadData() {
-      if (!API_URL || API_URL.includes('https://script.google.com/macros/s/AKfycbxTm1LCu2L-jz73sES-0TzXsilXNMcVcs0sgDVBmk9M-WYOp0-3IzHt_H9vgBjb6WaimA/exec') {
-        $('statusBar').textContent = 'API 주소 설정 대기 중';
-        showMsg('index.html 상단의 API_URL에 Apps Script 웹 앱 URL을 입력해 주세요.', true);
+      if (!items.length) {
+        list.innerHTML = `<div class="empty">${esc(emptyText)}</div>`;
         return;
       }
 
+      list.innerHTML = items.map((p) => {
+        const cat = pickField(p, ['분류', '카테고리', 'category']);
+        const title = pickField(p, ['제목', '도서명', '서명', 'title', 'name']) || '(제목 없음)';
+        const meta = pickField(p, ['저자', '출판사', '작성일', '날짜', 'author', 'date']);
+        const summary = pickField(p, ['요약설명', '설명', '내용', 'summary', 'description']);
+        const url = pickField(p, ['링크', 'URL', 'url', '바로가기']);
+
+        return `
+          <article class="card">
+            <div class="item-title">${cat ? `<span class="badge">${esc(cat)}</span>` : ''}${esc(title)}</div>
+            ${meta ? `<div class="item-meta">${esc(meta)}</div>` : ''}
+            ${summary ? `<div>${esc(summary)}</div>` : ''}
+            ${url ? `<a class="link-btn" href="${esc(url)}" target="_blank" rel="noopener noreferrer">사이트 열기 ↗</a>` : ''}
+          </article>
+        `;
+      }).join('');
+    }
+
+    function renderAll() {
+      const q = $('searchInput').value;
+      const bookCat = $('bookCategory').value;
+      const portalCat = $('portalCategory').value;
+
+      const notices = state.notices.filter(r => matchesQuery(r, q));
+      const books = state.books.filter(r => {
+        const cat = pickField(r, ['분류', '카테고리', 'category']);
+        return (!bookCat || cat === bookCat) && matchesQuery(r, q);
+      });
+      const portals = state.portals.filter(r => {
+        const cat = pickField(r, ['분류', '카테고리', 'category']);
+        return (!portalCat || cat === portalCat) && matchesQuery(r, q);
+      });
+
+      renderCards('noticeList', 'noticeCount', notices, '일치하는 공지사항이 없습니다.');
+      renderCards('bookList', 'bookCount', books, '일치하는 장서가 없습니다.');
+      renderCards('portalList', 'portalCount', portals, '일치하는 포털정보가 없습니다.');
+    }
+
+    async function loadData() {
+      if (!API_URL || API_URL.includes(PLACEHOLDER_TOKEN) || !API_URL.startsWith('https://script.google.com/')) {
+        $('statusBar').textContent = 'API 주소 설정 대기 중';
+        showMsg('index.html 상단의 API_URL에 실제 배포된 Apps Script 웹 앱(/exec) URL을 입력해 주세요.', true);
+        return;
+      }
+
+      showMsg('');
+      $('statusBar').textContent = '데이터 불러오는 중...';
+
       try {
         const res = await fetch(API_URL, { cache: 'no-store' });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const data = await res.json();
-        if (!data || !data.ok) throw new Error((data && data.error) || '조회 실패');
+        if (!data || data.ok !== true) {
+          throw new Error((data && data.error) || '응답 형식(ok: true) 오류');
+        }
+
         state.notices = Array.isArray(data.notices) ? data.notices : [];
         state.books = Array.isArray(data.books) ? data.books : [];
         state.portals = Array.isArray(data.portals) ? data.portals : [];
+
         fillCat($('bookCategory'), state.books);
         fillCat($('portalCategory'), state.portals);
         renderAll();
-        $('statusBar').textContent = `연동 완료 · 공지 ${state.notices.length} / 장서 ${state.books.length} / 포털 ${state.portals.length}`;
+
+        $('statusBar').textContent =
+          `연동 완료 · 공지 ${state.notices.length} / 장서 ${state.books.length} / 포털 ${state.portals.length}`;
       } catch (e) {
         $('statusBar').textContent = '연동 오류';
-        showMsg('데이터 조회 오류: ' + e.message, true);
+        showMsg(`데이터 연동에 실패했습니다: ${e.message || e}`, true);
       }
     }
 
-    async function postStaff(payload) {
-      const pin = $('staffPin').value.trim();
-      if (!pin) { showMsg('사서 PIN을 입력하세요.', true); return null; }
-      const res = await fetch(API_URL, {
-        method: 'POST',
-        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify({ ...payload, pin })
-      });
-      const data = await res.json();
-      if (!data || !data.ok) throw new Error((data && data.error) || '처리 실패');
-      return data;
-    }
-
-    function fileToBase64(file) {
-      return new Promise((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onload = () => resolve(String(reader.result).split(',')[1] || '');
-        reader.onerror = reject;
-        reader.readAsDataURL(file);
-      });
-    }
-
-    $('unlockBtn').onclick = () => {
-      if (!$('staffPin').value.trim()) return showMsg('PIN을 입력하세요.', true);
-      $('staffWorkspace').style.display = 'block';
-      showMsg('사서 작업 영역이 열렸습니다. 실제 반영 여부는 저장 시 PIN 검증으로 확인됩니다.', false);
-    };
-
-    $('lockBtn').onclick = () => {
-      $('staffPin').value = '';
-      $('staffWorkspace').style.display = 'none';
-      state.lastFile = null;
-    };
-
-    $('uploadBtn').onclick = async () => {
-      const f = $('uploadFileInput').files[0];
-      if (!f) return showMsg('업로드할 파일을 먼저 선택하세요.', true);
-      try {
-        $('uploadResult').textContent = '업로드 중...';
-        const base64Data = await fileToBase64(f);
-        const res = await postStaff({
-          action: 'uploadFile',
-          fileName: f.name,
-          mimeType: f.type || 'application/octet-stream',
-          base64Data
-        });
-        state.lastFile = res;
-        $('uploadResult').textContent = `완료: ${res.fileName} (${res.fileUrl})`;
-        showMsg('파일이 Google Drive에 업로드되었습니다.', false);
-      } catch (e) {
-        $('uploadResult').textContent = '업로드 실패';
-        showMsg(e.message, true);
-      }
-    };
-
-    $('addNoticeBtn').onclick = async () => {
-      try {
-        const res = await postStaff({
-          action: 'addNotice',
-          data: {
-            title: $('nTitle').value,
-            pinned: $('nPinned').value,
-            content: $('nContent').value,
-            fileName: state.lastFile?.fileName || '',
-            fileUrl: state.lastFile?.fileUrl || '',
-            fileType: state.lastFile?.mimeType || ''
-          }
-        });
-        if (!res) return;
-        showMsg('공지가 등록되었습니다.', false);
-        loadData();
-      } catch (e) { showMsg(e.message, true); }
-    };
-
-    $('addBookBtn').onclick = async () => {
-      try {
-        const res = await postStaff({
-          action: 'addBook',
-          data: {
-            regNo: $('bRegNo').value,
-            title: $('bTitle').value,
-            author: $('bAuthor').value,
-            category: $('bCategory').value,
-            callNo: $('bCallNo').value,
-            status: $('bStatus').value,
-            fileName: state.lastFile?.fileName || '',
-            fileUrl: state.lastFile?.fileUrl || '',
-            fileType: state.lastFile?.mimeType || ''
-          }
-        });
-        if (!res) return;
-        showMsg('장서가 등록되었습니다.', false);
-        loadData();
-      } catch (e) { showMsg(e.message, true); }
-    };
-
-    $('addPortalBtn').onclick = async () => {
-      try {
-        const res = await postStaff({
-          action: 'addPortal',
-          data: {
-            category: $('pCategory').value,
-            title: $('pTitle').value,
-            org: $('pOrg').value,
-            url: $('pUrl').value,
-            summary: $('pSummary').value,
-            fileName: state.lastFile?.fileName || '',
-            fileUrl: state.lastFile?.fileUrl || '',
-            fileType: state.lastFile?.mimeType || ''
-          }
-        });
-        if (!res) return;
-        showMsg('포털정보가 등록되었습니다.', false);
-        loadData();
-      } catch (e) { showMsg(e.message, true); }
-    };
-
-    $('updateLoanBtn').onclick = async () => {
-      try {
-        const res = await postStaff({
-          action: 'updateLoanStatus',
-          regNo: $('loanRegNo').value,
-          status: $('loanStatus').value
-        });
-        if (!res) return;
-        showMsg('대출/반납 상태가 변경되었습니다.', false);
-        loadData();
-      } catch (e) { showMsg(e.message, true); }
-    };
-
-    ['noticeQuery', 'bookQuery', 'bookCategory', 'portalQuery', 'portalCategory'].forEach((id) => {
-      const el = $(id);
-      el.addEventListener('input', renderAll);
-      el.addEventListener('change', renderAll);
+    $('searchInput').addEventListener('input', renderAll);
+    $('bookCategory').addEventListener('change', renderAll);
+    $('portalCategory').addEventListener('change', renderAll);
+    $('reloadBtn').addEventListener('click', loadData);
+    $('resetBtn').addEventListener('click', () => {
+      $('searchInput').value = '';
+      $('bookCategory').value = '';
+      $('portalCategory').value = '';
+      renderAll();
     });
 
     loadData();
