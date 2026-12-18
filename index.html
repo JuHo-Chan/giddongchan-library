@@ -383,24 +383,34 @@
 
   <script>
     // ▼ 여기에 Apps Script 웹 앱 배포 URL(.../exec)을 넣어주세요.
-    const API_URL = 'https://script.google.com/macros/s/AKfycbwdk92TPfasSlMWW6qaU-KwJZgGTWkiv6QSxIhOtgcoQWkuGXi_LLCzKurkJl-yXqYfQw/exec';
+    const API_URL = '여기에_APPS_SCRIPT_웹앱_URL_입력';
 
     const state = { notices: [], books: [], portals: [], lastFile: null };
     const $ = (id) => document.getElementById(id);
 
     function normalizeSearch(str) {
-      return String(str || '').replace(/\s+/g, '').toLowerCase();
+      return String(str ?? '')
+        .normalize('NFKC')
+        .replace(/[\s\u200B-\u200D\uFEFF]+/g, '')
+        .toLowerCase();
     }
 
-    function matchesQuery(query, fields) {
+    function collectRecordText(record) {
+      if (!record || typeof record !== 'object') return String(record ?? '');
+      return Object.entries(record)
+        .map(([k, v]) => `${k} ${v ?? ''}`)
+        .join(' ');
+    }
+
+    function matchesQuery(query, record) {
       const q = normalizeSearch(query);
       if (!q) return true;
-      const hay = normalizeSearch((fields || []).join(' '));
+      const hay = normalizeSearch(collectRecordText(record));
       return hay.includes(q);
     }
 
     function esc(s) {
-      return String(s || '').replace(/[&<>"']/g, (m) => ({
+      return String(s ?? '').replace(/[&<>"']/g, (m) => ({
         '&': '&amp;',
         '<': '&lt;',
         '>': '&gt;',
@@ -410,12 +420,21 @@
     }
 
     function safeUrl(u) {
-      const s = String(u || '').trim();
+      const s = String(u ?? '').trim();
       return /^https?:\/\//i.test(s) ? s : '';
     }
 
     function showMsg(text, isErr) {
       $('globalMsg').innerHTML = `<div class="${isErr ? 'msg-err' : 'msg-ok'}">${esc(text)}</div>`;
+    }
+
+    function pickField(obj, keys) {
+      for (const k of keys) {
+        if (obj && obj[k] !== undefined && String(obj[k]).trim() !== '') {
+          return String(obj[k]).trim();
+        }
+      }
+      return '';
     }
 
     document.querySelectorAll('.tab-btn').forEach((btn) => {
@@ -427,7 +446,7 @@
     });
 
     function fillCat(selectEl, items) {
-      const set = new Set(items.map((x) => (x['분류'] || '').trim()).filter(Boolean));
+      const set = new Set(items.map((x) => pickField(x, ['분류', 'category'])).filter(Boolean));
       const prev = selectEl.value;
       selectEl.innerHTML = '<option value="">전체 분류</option>' +
         Array.from(set).sort().map((v) => `<option value="${esc(v)}">${esc(v)}</option>`).join('');
@@ -435,9 +454,9 @@
     }
 
     function fileLinkHtml(item) {
-      const url = safeUrl(item['첨부파일URL']);
+      const url = safeUrl(pickField(item, ['첨부파일URL', 'fileUrl']));
       if (!url) return '';
-      const label = item['첨부파일명'] || '첨부파일 열기';
+      const label = pickField(item, ['첨부파일명', 'fileName']) || '첨부파일 열기';
       return `<a class="link-btn" href="${esc(url)}" target="_blank" rel="noopener noreferrer">파일: ${esc(label)}</a>`;
     }
 
@@ -445,57 +464,73 @@
       const nq = $('noticeQuery').value;
       const notices = [...state.notices]
         .sort((a, b) => {
-          const ap = /^(y|yes|true|고정|1)$/i.test(a['고정여부'] || '') ? 1 : 0;
-          const bp = /^(y|yes|true|고정|1)$/i.test(b['고정여부'] || '') ? 1 : 0;
+          const ap = /^(y|yes|true|고정|1)$/i.test(pickField(a, ['고정여부', 'pinned'])) ? 1 : 0;
+          const bp = /^(y|yes|true|고정|1)$/i.test(pickField(b, ['고정여부', 'pinned'])) ? 1 : 0;
           if (ap !== bp) return bp - ap;
-          return String(b['날짜'] || '').localeCompare(String(a['날짜'] || ''));
+          return pickField(b, ['날짜', 'date']).localeCompare(pickField(a, ['날짜', 'date']));
         })
-        .filter((n) => matchesQuery(nq, [n['제목'], n['내용'], n['날짜'], n['첨부파일명']]));
+        .filter((n) => matchesQuery(nq, n));
 
-      $('noticeList').innerHTML = notices.length ? notices.map((n) => `
-        <article class="item">
-          <div class="item-title">${/^(y|yes|true|고정|1)$/i.test(n['고정여부'] || '') ? '<span class="badge badge-amber">고정</span>' : ''}${esc(n['제목'])}</div>
-          <div class="item-meta">${esc(n['날짜'])}</div>
-          <div>${esc(n['내용'])}</div>
-          ${fileLinkHtml(n)}
-        </article>`).join('') : '<div class="empty">일치하는 공지사항이 없습니다.</div>';
-
-      const bq = $('bookQuery').value;
-      const bc = $('bookCategory').value.trim();
-      const books = state.books.filter((b) =>
-        (!bc || (b['분류'] || '').trim() === bc) &&
-        matchesQuery(bq, [
-          b['도서명'], b['저자'], b['출판사'], b['출판연도'],
-          b['청구기호'], b['등록번호'], b['분류'], b['대출상태'], b['비고']
-        ])
-      );
-      $('bookCount').textContent = `검색 결과: ${books.length}권 / 전체 ${state.books.length}권`;
-      $('bookList').innerHTML = books.length ? books.map((b) => `
-        <article class="item">
-          <div class="item-title">
-            ${b['분류'] ? `<span class="badge">${esc(b['분류'])}</span>` : ''}
-            <span class="badge ${(b['대출상태'] || '').includes('가능') ? '' : 'badge-amber'}">${esc(b['대출상태'] || '확인필요')}</span>
-            ${esc(b['도서명'])}
-          </div>
-          <div class="item-meta">${esc([b['저자'], b['출판사'], b['출판연도'], b['청구기호'], b['등록번호']].filter(Boolean).join(' · '))}</div>
-          ${b['비고'] ? `<div>${esc(b['비고'])}</div>` : ''}
-          ${fileLinkHtml(b)}
-        </article>`).join('') : '<div class="empty">일치하는 도서가 없습니다.</div>';
-
-      const pq = $('portalQuery').value;
-      const pc = $('portalCategory').value.trim();
-      const portals = state.portals.filter((p) =>
-        (!pc || (p['분류'] || '').trim() === pc) &&
-        matchesQuery(pq, [p['자료명'], p['요약설명'], p['제공기관'], p['분류'], p['등록일']])
-      );
-      $('portalCount').textContent = `검색 결과: ${portals.length}건 / 전체 ${state.portals.length}건`;
-      $('portalList').innerHTML = portals.length ? portals.map((p) => {
-        const u = safeUrl(p['URL']);
+      $('noticeList').innerHTML = notices.length ? notices.map((n) => {
+        const pinned = /^(y|yes|true|고정|1)$/i.test(pickField(n, ['고정여부', 'pinned']));
         return `
           <article class="item">
-            <div class="item-title">${p['분류'] ? `<span class="badge">${esc(p['분류'])}</span>` : ''}${esc(p['자료명'])}</div>
-            <div class="item-meta">${esc([p['제공기관'], p['등록일']].filter(Boolean).join(' · '))}</div>
-            <div>${esc(p['요약설명'])}</div>
+            <div class="item-title">${pinned ? '<span class="badge badge-amber">고정</span>' : ''}${esc(pickField(n, ['제목', 'title']))}</div>
+            <div class="item-meta">${esc(pickField(n, ['날짜', 'date']))}</div>
+            <div>${esc(pickField(n, ['내용', 'content']))}</div>
+            ${fileLinkHtml(n)}
+          </article>`;
+      }).join('') : '<div class="empty">일치하는 공지사항이 없습니다.</div>';
+
+      const bq = $('bookQuery').value;
+      const bc = normalizeSearch($('bookCategory').value);
+      const books = state.books.filter((b) => {
+        const cat = normalizeSearch(pickField(b, ['분류', 'category']));
+        return (!bc || cat === bc) && matchesQuery(bq, b);
+      });
+      $('bookCount').textContent = `검색 결과: ${books.length}권 / 전체 ${state.books.length}권`;
+      $('bookList').innerHTML = books.length ? books.map((b) => {
+        const cat = pickField(b, ['분류', 'category']);
+        const status = pickField(b, ['대출상태', 'status']) || '확인필요';
+        const title = pickField(b, ['도서명', 'title']);
+        const meta = [
+          pickField(b, ['저자', 'author']),
+          pickField(b, ['출판사', 'publisher']),
+          pickField(b, ['출판연도', 'year']),
+          pickField(b, ['청구기호', 'callNo']),
+          pickField(b, ['등록번호', 'regNo'])
+        ].filter(Boolean).join(' · ');
+        const note = pickField(b, ['비고', 'note']);
+        return `
+          <article class="item">
+            <div class="item-title">
+              ${cat ? `<span class="badge">${esc(cat)}</span>` : ''}
+              <span class="badge ${status.includes('가능') ? '' : 'badge-amber'}">${esc(status)}</span>
+              ${esc(title)}
+            </div>
+            <div class="item-meta">${esc(meta)}</div>
+            ${note ? `<div>${esc(note)}</div>` : ''}
+            ${fileLinkHtml(b)}
+          </article>`;
+      }).join('') : '<div class="empty">일치하는 도서가 없습니다.</div>';
+
+      const pq = $('portalQuery').value;
+      const pc = normalizeSearch($('portalCategory').value);
+      const portals = state.portals.filter((p) => {
+        const cat = normalizeSearch(pickField(p, ['분류', 'category']));
+        return (!pc || cat === pc) && matchesQuery(pq, p);
+      });
+      $('portalCount').textContent = `검색 결과: ${portals.length}건 / 전체 ${state.portals.length}건`;
+      $('portalList').innerHTML = portals.length ? portals.map((p) => {
+        const u = safeUrl(pickField(p, ['URL', 'url']));
+        const cat = pickField(p, ['분류', 'category']);
+        const title = pickField(p, ['자료명', 'title']);
+        const meta = [pickField(p, ['제공기관', 'org']), pickField(p, ['등록일', 'date'])].filter(Boolean).join(' · ');
+        return `
+          <article class="item">
+            <div class="item-title">${cat ? `<span class="badge">${esc(cat)}</span>` : ''}${esc(title)}</div>
+            <div class="item-meta">${esc(meta)}</div>
+            <div>${esc(pickField(p, ['요약설명', 'summary']))}</div>
             ${u ? `<a class="link-btn" href="${esc(u)}" target="_blank" rel="noopener noreferrer">사이트 열기</a>` : ''}
             ${fileLinkHtml(p)}
           </article>`;
@@ -512,10 +547,10 @@
       try {
         const res = await fetch(API_URL, { cache: 'no-store' });
         const data = await res.json();
-        if (!data.ok) throw new Error(data.error || '조회 실패');
-        state.notices = data.notices || [];
-        state.books = data.books || [];
-        state.portals = data.portals || [];
+        if (!data || !data.ok) throw new Error((data && data.error) || '조회 실패');
+        state.notices = Array.isArray(data.notices) ? data.notices : [];
+        state.books = Array.isArray(data.books) ? data.books : [];
+        state.portals = Array.isArray(data.portals) ? data.portals : [];
         fillCat($('bookCategory'), state.books);
         fillCat($('portalCategory'), state.portals);
         renderAll();
@@ -535,7 +570,7 @@
         body: JSON.stringify({ ...payload, pin })
       });
       const data = await res.json();
-      if (!data.ok) throw new Error(data.error || '처리 실패');
+      if (!data || !data.ok) throw new Error((data && data.error) || '처리 실패');
       return data;
     }
 
@@ -583,7 +618,7 @@
 
     $('addNoticeBtn').onclick = async () => {
       try {
-        await postStaff({
+        const res = await postStaff({
           action: 'addNotice',
           data: {
             title: $('nTitle').value,
@@ -594,6 +629,7 @@
             fileType: state.lastFile?.mimeType || ''
           }
         });
+        if (!res) return;
         showMsg('공지가 등록되었습니다.', false);
         loadData();
       } catch (e) { showMsg(e.message, true); }
@@ -601,7 +637,7 @@
 
     $('addBookBtn').onclick = async () => {
       try {
-        await postStaff({
+        const res = await postStaff({
           action: 'addBook',
           data: {
             regNo: $('bRegNo').value,
@@ -615,6 +651,7 @@
             fileType: state.lastFile?.mimeType || ''
           }
         });
+        if (!res) return;
         showMsg('장서가 등록되었습니다.', false);
         loadData();
       } catch (e) { showMsg(e.message, true); }
@@ -622,7 +659,7 @@
 
     $('addPortalBtn').onclick = async () => {
       try {
-        await postStaff({
+        const res = await postStaff({
           action: 'addPortal',
           data: {
             category: $('pCategory').value,
@@ -635,6 +672,7 @@
             fileType: state.lastFile?.mimeType || ''
           }
         });
+        if (!res) return;
         showMsg('포털정보가 등록되었습니다.', false);
         loadData();
       } catch (e) { showMsg(e.message, true); }
@@ -642,11 +680,12 @@
 
     $('updateLoanBtn').onclick = async () => {
       try {
-        await postStaff({
+        const res = await postStaff({
           action: 'updateLoanStatus',
           regNo: $('loanRegNo').value,
           status: $('loanStatus').value
         });
+        if (!res) return;
         showMsg('대출/반납 상태가 변경되었습니다.', false);
         loadData();
       } catch (e) { showMsg(e.message, true); }
