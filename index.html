@@ -383,7 +383,7 @@
 
   <script>
     // ▼ 여기에 Apps Script 웹 앱 배포 URL(.../exec)을 넣어주세요.
-    const API_URL = 'https://script.google.com/macros/s/AKfycbwdk92TPfasSlMWW6qaU-KwJZgGTWkiv6QSxIhOtgcoQWkuGXi_LLCzKurkJl-yXqYfQw/exec';
+    const API_URL = 'https://script.google.com/macros/s/AKfycbxTm1LCu2L-jz73sES-0TzXsilXNMcVcs0sgDVBmk9M-WYOp0-3IzHt_H9vgBjb6WaimA/exec';
 
     const state = { notices: [], books: [], portals: [], lastFile: null };
     const $ = (id) => document.getElementById(id);
@@ -538,7 +538,7 @@
     }
 
     async function loadData() {
-      if (!API_URL || API_URL.includes('여기에_APPS_SCRIPT')) {
+      if (!API_URL || API_URL.includes('https://script.google.com/macros/s/AKfycbxTm1LCu2L-jz73sES-0TzXsilXNMcVcs0sgDVBmk9M-WYOp0-3IzHt_H9vgBjb6WaimA/exec')) {
         $('statusBar').textContent = 'API 주소 설정 대기 중';
         showMsg('index.html 상단의 API_URL에 Apps Script 웹 앱 URL을 입력해 주세요.', true);
         return;
